@@ -4,6 +4,12 @@
 [![npm downloads](https://img.shields.io/npm/dm/dsh-market-gist-autosync.svg)](https://www.npmjs.com/package/dsh-market-gist-autosync)
 [![license](https://img.shields.io/npm/l/dsh-market-gist-autosync.svg)](./LICENSE)
 [![changelog](https://img.shields.io/badge/changelog-CHANGELOG.md-blue)](./CHANGELOG.md)
+[![DSH](https://img.shields.io/badge/dsh-%3E%3D0.2.1--rc.1%20%3C0.4.0--0-4c6ef5)](#兼容的-dsh-版本)
+[![Node](https://img.shields.io/badge/node-%3E%3D20-339933)](./package.json)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6?logo=typescript&logoColor=white)](./tsconfig.json)
+[![pnpm](https://img.shields.io/badge/pnpm-12.18.0-F69220?logo=pnpm&logoColor=white)](./package.json)
+[![tests](https://img.shields.io/badge/tests-18%20suites%20green-2ea44f)](#开发)
+[![platform](https://img.shields.io/badge/platform-win%20%7C%20mac%20%7C%20linux-lightgrey)](#安装)
 
 把 DSH 配置备份到 GitHub Gist 的插件：手动 / 定时备份 + 合并恢复。备份格式与插件市场（dshmarket）完全兼容，两边可互相恢复。
 
