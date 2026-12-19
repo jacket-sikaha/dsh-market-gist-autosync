@@ -133,8 +133,13 @@ export interface ParsedBackup {
  * 1.70.1+ walks a profile exactly this way (#972). Hidden FILES still travel,
  * because `.env` and `.npmrc` are real config.
  *
- * `.bak` leftovers and symlinks are skipped too: a backup is a snapshot of this
- * profile's own files, not of whatever a link happens to point at.
+ * `.bak` / `.tmp` leftovers and symlinks are skipped too: atomic writes and
+ * crashed installs leave `package.json.bak-asm`, `*.yml.rp-merged.bak`,
+ * `*.json.tmp-30356`, `pnpm-lock.yaml.<hash>.tmp` behind, and a backup that
+ * carried them would restore the wreckage onto every other machine (#205,
+ * #1393). The shape test is dshmarket's walker regex `/\.(?:bak|tmp)\b/i`.
+ * A backup is a snapshot of this profile's own files, not of whatever a link
+ * happens to point at.
  */
 /**
  * The single skip rule for the walk below. Keeping it in one place means the
@@ -142,9 +147,37 @@ export interface ParsedBackup {
  */
 function skipEntry(entry: Dirent): boolean {
   if (PROFILE_SKIP.has(entry.name)) return true
-  if (/\.bak\b/.test(entry.name)) return true
+  if (/\.(?:bak|tmp)\b/i.test(entry.name)) return true
   if (entry.isDirectory() && entry.name.startsWith('.')) return true
   return entry.isSymbolicLink()
+}
+
+/**
+ * A pnpmfile is executable configuration: pnpm loads and runs it on every
+ * install. Aligned with dshmarket's validatedBackup (21259c1): a backup must
+ * not carry one in any of the shapes pnpm accepts (`.pnpmfile.cjs`,
+ * `pnpmfile.mjs`, `.pnpmfile.ts`, …), because restoring it would let the
+ * backup author run code on the target machine at the next install.
+ */
+const PNPMFILE_RE = /(?:^|\/)\.?pnpmfile\.(?:[cm]?js|ts)$/iu
+
+/** Whether a normalized backup path names `.npmrc` (at the root or any subdirectory). */
+export function isNpmrcPath(path: string): boolean {
+  return /(?:^|\/)\.npmrc$/iu.test(path.replaceAll('\\', '/'))
+}
+
+/**
+ * Gate for restores from a remote channel (Gist): returns the refusal message
+ * when the backup would write `.npmrc` into the profile, or null when it may
+ * proceed. Aligned with dshmarket's remote restore gate (21259c1): `.npmrc`
+ * decides which registry pnpm downloads from and which credentials it sends,
+ * so a tampered Gist (or a leaked token) must not be able to plant one. Only
+ * a local-folder restore is trusted with it upstream; Gist is always remote.
+ */
+export function remoteRestoreRefusal(backup: Pick<ParsedBackup, 'files'>): string | null {
+  const npmrc = backup.files.filter((file) => isNpmrcPath(file.path)).map((file) => file.path)
+  if (npmrc.length === 0) return null
+  return `备份里含有 ${npmrc.join('、')}，已拒绝从 Gist 恢复：.npmrc 决定 pnpm 从哪个源下载、用哪份凭据，远程备份可能被篡改或泄露，不允许把它写进本机 profile。请从 profile 移除 .npmrc 后重新备份；本机需要的下载源或凭据请手动配置。`
 }
 
 function profileFiles(root: string, dir: string, out: string[]): void {
@@ -352,6 +385,8 @@ export function validateBackupStrict(value: unknown): string | null {
     const normalized = file.path.replaceAll('\\', '/')
     if (normalized.split('/').some((part) => PROFILE_SKIP.has(part)))
       return `备份里含不该出现的路径 ${file.path}（node_modules、.dsh-market、.git、pnpm-lock.yaml 都不参与备份）。请用新版重新备份一份再恢复。`
+    if (PNPMFILE_RE.test(normalized))
+      return `备份里含可执行配置 ${file.path}：pnpmfile 会在安装依赖时自动运行，远程备份不允许携带它。请把它从 profile 移除后重新备份再恢复。`
     if (paths.has(normalized)) return `重复的备份路径: ${file.path}`
     paths.add(normalized)
     if (normalized === 'package.json') {

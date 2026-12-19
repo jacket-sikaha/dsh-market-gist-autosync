@@ -1,0 +1,5 @@
+node_modules/
+plugin/
+# package-lock.json is COMMITTED on purpose: the entry runs `npm ci` when it
+# exists, so the pinned 0.2 fixture reproduces the exact transitive tree this
+# test was validated against instead of re-resolving ranges on each install.

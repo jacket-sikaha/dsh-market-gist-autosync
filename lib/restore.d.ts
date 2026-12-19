@@ -4,7 +4,16 @@ import { type FileEntry, type ParsedBackup } from './backup.js';
  * accounting there and the bytes written here can never drift apart.
  */
 export declare function entryContent(file: FileEntry): string;
-/** Merge backup manifest into current: union bundles, overlay deps (current kept, backup wins conflicts). */
+/**
+ * Merge backup manifest into current: union bundles, overlay deps (current
+ * kept, backup wins conflicts).
+ *
+ * Three parts of the manifest are NOT merged from the backup, because they
+ * decide what code runs on this machine rather than what gets installed:
+ * top-level `scripts`, and `pnpm.onlyBuiltDependencies` / `pnpm.allowBuilds` /
+ * `pnpm.hooks`. The target profile's own values are kept, or the key is left
+ * out. Aligned with dshmarket's mergeRestoreManifest (21259c1).
+ */
 export declare function mergeManifests(backupJson: Record<string, unknown>, current: Record<string, unknown>): Record<string, unknown>;
 /**
  * Dependencies whose spec points at an absolute local path (link:C:/Users/...

@@ -153,6 +153,15 @@ export interface InstallOutcome {
 export async function installRestoredDeps(
   root: string,
   onProgress?: (p: InstallProgress) => void,
+  /**
+   * Dependencies the version advisor explicitly pinned to another exact
+   * version (a `switch`). A copy already sitting in node_modules would
+   * otherwise count as "present" and the incompatible version would stay on
+   * disk while package.json claims the pin — so for these names only, a
+   * present copy whose version differs from the declared pin is reinstalled.
+   * Names not listed keep the "present = leave alone" rule unchanged.
+   */
+  repin: readonly string[] = [],
 ): Promise<InstallOutcome> {
   const manifestFile = join(root, 'package.json')
   let manifest: { dependencies?: Record<string, string>; dsh?: { profile?: { bundles?: string[] } } }
@@ -201,13 +210,25 @@ export async function installRestoredDeps(
   }
 
   // Which deps are actually missing from node_modules right now? Only those
-  // need installing — the ones already present boot fine either way.
+  // need installing — the ones already present boot fine either way. The one
+  // exception is an advisor `switch`: the manifest now names an exact version,
+  // so a different version found in node_modules is stale, not "present".
+  const repinSet = new Set(repin)
+  const installedVersion = (name: string): string | null => {
+    try {
+      const parsed = JSON.parse(readFileSync(join(root, 'node_modules', ...name.split('/'), 'package.json'), 'utf8')) as { version?: unknown }
+      return typeof parsed.version === 'string' ? parsed.version : null
+    } catch {
+      return null
+    }
+  }
   const missing = Object.entries(
     (JSON.parse(readFileSync(manifestFile, 'utf8')) as { dependencies?: Record<string, string> }).dependencies ?? {},
   ).filter(([name, spec]) => {
     if (typeof spec !== 'string') return false
     if (/^(?:link|file):/i.test(spec)) return false // local path that DOES exist here — pnpm links it
-    return !existsSync(join(root, 'node_modules', name, 'package.json'))
+    if (!existsSync(join(root, 'node_modules', name, 'package.json'))) return true
+    return repinSet.has(name) && installedVersion(name) !== spec.trim()
   }).map(([name, spec]) => [name, spec] as [string, string])
 
   onProgress?.({ phase: 'probe', missing: missing.map(([n]) => n) })
@@ -292,7 +313,10 @@ export async function installRestoredDeps(
     const [name, spec] = missing[i]
     onProgress?.({ phase: 'install-one', name, index: i + 1, total: missing.length })
     const target = /^(?:github|git\+|https?):/.test(spec) ? spec : `${name}@${spec}`
-    const r = await spawnCmd('pnpm', ['add', target, '--config.auto-install-peers=false'], root, {
+    // `pnpm add` defaults to saving with a caret; for an advisor pin that
+    // would rewrite the exact version back into a floating range.
+    const saveExact = repinSet.has(name) ? ['--save-exact'] : []
+    const r = await spawnCmd('pnpm', ['add', target, '--config.auto-install-peers=false', ...saveExact], root, {
       onStderrLine: counterFeed,
     })
     const present = r.exitCode === 0 && existsSync(join(root, 'node_modules', name, 'package.json'))

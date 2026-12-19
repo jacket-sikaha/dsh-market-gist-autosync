@@ -54,4 +54,13 @@ export interface InstallOutcome {
     /** Tail of pnpm's own output when the install failed; empty on success. */
     stderrTail?: string[];
 }
-export declare function installRestoredDeps(root: string, onProgress?: (p: InstallProgress) => void): Promise<InstallOutcome>;
+export declare function installRestoredDeps(root: string, onProgress?: (p: InstallProgress) => void, 
+/**
+ * Dependencies the version advisor explicitly pinned to another exact
+ * version (a `switch`). A copy already sitting in node_modules would
+ * otherwise count as "present" and the incompatible version would stay on
+ * disk while package.json claims the pin — so for these names only, a
+ * present copy whose version differs from the declared pin is reinstalled.
+ * Names not listed keep the "present = leave alone" rule unchanged.
+ */
+repin?: readonly string[]): Promise<InstallOutcome>;

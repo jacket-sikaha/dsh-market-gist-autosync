@@ -19,10 +19,12 @@ import {
   type UploadRecord,
 } from './config.js'
 import { createGist, updateGist, verifyToken, readGistBackupContent, gistHttp, classify, failNet } from './gist.js'
-import { collectProfileBackup, serializeBackup, buildBackupEnvelope, validateBackupStrict, unportableDeps, largestBackupEntries, type ParsedBackup, type UnportableDep } from './backup.js'
+import { collectProfileBackup, serializeBackup, buildBackupEnvelope, validateBackupStrict, remoteRestoreRefusal, unportableDeps, largestBackupEntries, backupPlugins, type ParsedBackup, type UnportableDep } from './backup.js'
 import { restoreBackup } from './restore.js'
 import { installRestoredDeps, type InstallProgress } from './install.js'
 import { orphanBundles, removeBundles, findDshInstallDir } from './analyze.js'
+import { planBackup, planRestore, applyBackupAdvice, applyRestoreAdvice, detectHostVersion, type Advice, type AdviceOptions } from './advisor.js'
+import { PlanStore, backupPlanFingerprint, restorePlanFingerprint } from './plans.js'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -41,6 +43,36 @@ export type RestoreProgressEvent =
   | { phase: 'boot'; errors: number }
 
 export type ProgressFn = (p: RestoreProgressEvent) => void
+
+/**
+ * Advice the user is currently looking at. Accepting a plan executes exactly
+ * this advice; see src/plans.ts. Process-local by design: a restarted host has
+ * no card on screen to honour.
+ */
+export const pendingPlans = new PlanStore()
+
+function hostForPlan(adviceOptions?: AdviceOptions): string | null {
+  return adviceOptions?.hostVersion !== undefined ? adviceOptions.hostVersion : detectHostVersion()
+}
+
+/**
+ * Read-only backup advice plus a plan id the UI can accept later. Nothing is
+ * uploaded or modified here.
+ */
+export async function planBackupNow(adviceOptions?: AdviceOptions): Promise<Result> {
+  try {
+    const collected = collectProfileBackup()
+    const advice = await planBackup(collected.files, backupPlugins(collected.files), adviceOptions)
+    const stored = pendingPlans.put({
+      mode: 'backup',
+      advice,
+      fingerprint: backupPlanFingerprint(collected.files, advice.hostVersion),
+    })
+    return { ok: true, advice, planId: stored.planId, expiresAt: stored.expiresAt }
+  } catch (error) {
+    return err('other', error instanceof Error ? error.message : String(error))
+  }
+}
 
 /** Dependencies of the profile's manifest as it currently stands on disk. */
 function readManifestDeps(profileDirectory: string): unknown {
@@ -83,6 +115,21 @@ export async function doBackup(
   host: string,
   gistOverride?: string,
   source: 'scheduled' | 'manual' = 'manual',
+  /**
+   * Version advisor. When set, the backup copy of package.json is adjusted
+   * (never the local installation): fitting plugins are pinned to the installed
+   * version, incompatible ones are recorded at a compatible published version or
+   * left out. `adviceOptions` exists for tests (inject host version / fetcher).
+   */
+  compat = false,
+  adviceOptions?: AdviceOptions,
+  /**
+   * Id of the plan the user accepted (from planBackupNow). When present with
+   * compat=true, that exact stored advice is executed — no registry lookup,
+   * no recomputation — provided the manifest and host version still match what
+   * was shown. Anything else returns plan_stale.
+   */
+  planId?: string,
 ): Promise<Result> {
   const resolved = resolveToken(cfg)
   if (!resolved) return err('no_token', '未配置 Gist token（请在下方填写，或设置环境变量 DSH_GITHUB_TOKEN）')
@@ -105,6 +152,24 @@ export async function doBackup(
     strippedBundles = collected.strippedBundles
   } catch (e) {
     return err('other', e instanceof Error ? e.message : String(e))
+  }
+  let advice: Advice | null = null
+  if (compat) {
+    if (typeof planId === 'string' && planId !== '') {
+      const taken = pendingPlans.take(planId, 'backup', backupPlanFingerprint(files, hostForPlan(adviceOptions)))
+      if (!taken.ok) return err(taken.code, taken.error)
+      advice = taken.plan.advice
+      if (advice.status === 'ok' || advice.status === 'offline') files = applyBackupAdvice(files, advice)
+    } else {
+      try {
+        advice = await planBackup(files, backupPlugins(files), adviceOptions)
+        if (advice.status === 'ok' || advice.status === 'offline') files = applyBackupAdvice(files, advice)
+      } catch {
+        // The advisor is an aid, never a gate: a failure here leaves the backup
+        // exactly as collected and says so in the result.
+        advice = null
+      }
+    }
   }
   const backup = buildBackupEnvelope(files)
   const content = serializeBackup(backup)
@@ -142,7 +207,8 @@ export async function doBackup(
   const stripNote = strippedDeps.length > 0
     ? `；已排除 ${strippedDeps.length} 个指向本机路径的本地依赖（换机器后路径不存在，同步过去也无法安装）：${strippedDeps.map((d) => `${d.name}（${d.spec}）`).join('、')}${strippedBundles.length > 0 ? `，并同时移除了对应的 bundle 记录：${strippedBundles.join('、')}` : ''}`
     : ''
-  return { ok: true, gistId: newGistId, gistUrl, bytes, isNew, record, containsSecrets, strippedDeps, strippedBundles, message: stripNote === '' ? undefined : `备份完成${stripNote}` }
+  const adviceNote = advice === null ? '' : `；${advice.headline}`
+  return { ok: true, gistId: newGistId, gistUrl, bytes, isNew, record, containsSecrets, strippedDeps, strippedBundles, advice, message: stripNote === '' && adviceNote === '' ? undefined : `备份完成${stripNote}${adviceNote}` }
 }
 
 export async function doRestore(
@@ -150,6 +216,21 @@ export async function doRestore(
   host: string,
   gistInput: string,
   onProgress?: ProgressFn,
+  /**
+   * Version advisor. When set and the registry answered, the backup is adjusted
+   * before writing: incompatible plugins are switched to the newest explicitly
+   * compatible published version, or skipped when none exists. Offline / unknown
+   * host means no suggestion is applied — the backup is restored as written.
+   */
+  compat = false,
+  adviceOptions?: AdviceOptions,
+  /**
+   * Id of the restore plan the user accepted (from planRestoreFromGist). When
+   * present with compat=true, exactly that advice is applied after the freshly
+   * fetched Gist content and host version are checked against the plan's
+   * fingerprint. No registry lookup happens at accept time.
+   */
+  planId?: string,
 ): Promise<Result> {
   const resolved = resolveToken(cfg)
   if (!resolved) return err('no_token', '未配置 Gist token（请在下方填写，或设置环境变量 DSH_GITHUB_TOKEN）')
@@ -174,7 +255,30 @@ export async function doRestore(
   // Strict validation, aligned with dshmarket's validatedBackup.
   const vErr = validateBackupStrict(parsed)
   if (vErr) return err('invalid_gist', vErr)
+  // Remote restore gate (aligned with dshmarket's remote restore, 21259c1):
+  // a Gist backup carrying `.npmrc` is refused before anything is written.
+  // Gist is always a remote channel — there is no trusted local-folder path
+  // in this plugin — so the refusal applies to every restore here.
+  const refusal = remoteRestoreRefusal(parsed)
+  if (refusal) return err('restore_refused', refusal)
   onProgress?.({ phase: 'validated', files: Array.isArray(parsed.files) ? parsed.files.length : 0 })
+
+  let advice: Advice | null = null
+  if (compat) {
+    if (typeof planId === 'string' && planId !== '') {
+      const taken = pendingPlans.take(planId, 'restore', restorePlanFingerprint(got.content, hostForPlan(adviceOptions)))
+      if (!taken.ok) return err(taken.code, taken.error)
+      advice = taken.plan.advice
+      if (advice.status === 'ok') parsed = { ...parsed, files: applyRestoreAdvice(parsed.files, advice) }
+    } else {
+      try {
+        advice = await planRestore(parsed, backupPlugins(parsed.files), adviceOptions)
+        if (advice.status === 'ok') parsed = { ...parsed, files: applyRestoreAdvice(parsed.files, advice) }
+      } catch {
+        advice = null
+      }
+    }
+  }
 
   const result = restoreBackup(profileRoot(), parsed)
   if (!result.ok) return err('restore_failed', result.error || '恢复失败')
@@ -200,7 +304,15 @@ export async function doRestore(
   // with contradictory advice — "pruned" in one sentence and "install it by
   // hand" in the next. Re-read the file so the message describes the profile
   // the user actually has.
-  const install = await installRestoredDeps(profileRoot(), onProgress)
+  // A `switch` in the advice pinned the dependency to an exact published
+  // version. Merging only rewrites package.json; if another copy of that
+  // plugin is already in node_modules, the install probe would call it
+  // "present" and the incompatible copy would stay. Hand those names to the
+  // installer so pnpm actually reconciles them to the pin.
+  const repinned = advice === null
+    ? []
+    : advice.items.filter((item) => item.action === 'switch' && item.to !== undefined).map((item) => item.name)
+  const install = await installRestoredDeps(profileRoot(), onProgress, repinned)
 
   // If pnpm could not run at all AND nothing was installed AND we pruned
   // nothing (manifest untouched), the files are still valid — no rollback.
@@ -240,6 +352,13 @@ export async function doRestore(
   const skipNote = skipped.length > 0
     ? `；已跳过 ${skipped.length} 个只属于备份来源机器的文件：${skipped.join('、')}（run.json 记录的是那台机器上正在运行的 pnpm 进程号，写回来会让本机下次装插件报「process N is still running」）`
     : ''
+  const adviceNote = advice === null
+    ? ''
+    : advice.status === 'ok'
+      ? advice.counts.switch + advice.counts.skip > 0
+        ? `已按你确认的建议处理了 ${advice.counts.switch + advice.counts.skip} 个插件（换版本 ${advice.counts.switch} 个，跳过 ${advice.counts.skip} 个）。`
+        : '插件版本不用换也不用跳过，按备份原样恢复。'
+      : '这次没有按建议改动插件，备份按原样恢复。'
   return {
     ok: true,
     restored: result.restored,
@@ -251,6 +370,50 @@ export async function doRestore(
     unportableDepsWarnings: warnings,
     bootErrors: droppedBundles,
     installStderr: install.stderrTail ?? [],
-    message: `已恢复 ${result.restored} 个文件到 profile「${activeProfile()}」${result.mergedManifest ? '（package.json 已合并，未覆盖现有插件）' : ''}。${install.summary}${skipNote}${warnNote}${bootNote}。重启 DSH 后生效。`,
+    advice,
+    message: `已恢复 ${result.restored} 个文件到 profile「${activeProfile()}」${result.mergedManifest ? '（package.json 已合并，未覆盖现有插件）' : ''}。${install.summary}${adviceNote}${skipNote}${warnNote}${bootNote}。重启 DSH 后生效。`,
   }
+}
+
+/**
+ * Read a Gist backup and work out what restoring it onto this DSH would mean,
+ * without writing anything. Same gates as doRestore (token, parse, strict
+ * validation, remote .npmrc refusal) so the advice is never given for a backup
+ * that could not be restored anyway.
+ */
+export async function planRestoreFromGist(
+  cfg: GistBackupConfig,
+  host: string,
+  gistInput: string,
+  adviceOptions?: AdviceOptions,
+): Promise<Result> {
+  const resolved = resolveToken(cfg)
+  if (!resolved) return err('no_token', '未配置 Gist token（请在下方填写，或设置环境变量 DSH_GITHUB_TOKEN）')
+  let gid: string
+  try {
+    gid = parseGistId(gistInput || cfg.gistId)
+  } catch (e) {
+    return err('invalid_gist', e instanceof Error ? e.message : String(e))
+  }
+  if (gid === '') return err('invalid_gist', '请提供要恢复的 Gist id 或 URL')
+  const got = await readGistBackupContent(resolved.token, gid, host)
+  if (!got.ok) return got
+  let parsed: ParsedBackup
+  try {
+    parsed = JSON.parse(got.content)
+  } catch {
+    return err('invalid_gist', '备份文件内容不是有效 JSON')
+  }
+  const vErr = validateBackupStrict(parsed)
+  if (vErr) return err('invalid_gist', vErr)
+  const refusal = remoteRestoreRefusal(parsed)
+  if (refusal) return err('restore_refused', refusal)
+  const advice = await planRestore(parsed, backupPlugins(parsed.files), adviceOptions)
+  const stored = pendingPlans.put({
+    mode: 'restore',
+    advice,
+    fingerprint: restorePlanFingerprint(got.content, advice.hostVersion),
+    gistId: gid,
+  })
+  return { ok: true, gistId: gid, advice, planId: stored.planId, expiresAt: stored.expiresAt }
 }

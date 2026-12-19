@@ -2,9 +2,59 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.3.0] - 2026-12-19
+
+### 新增
+
+- **版本建议：备份与恢复共用一套规则，以当前正在运行的 DSH 版本为目标挑插件版本**（`src/advisor.ts` + `src/semver.ts`）。判定照市场的读法：`engines.dsh`（顶层优先，其次 `dsh.engines.dsh`）一票决定，否则所有 `@deepseek-ai/dsh*` peer / 依赖全部满足才算适配；只有「显式适配」才会被替换，「没说明」永远不会导致插件被换掉或剔除。semver 代码抄自 `dsh-market/src/check.ts`，与市场对范围、预发布、caret/tilde 上界的判断一致（peer 不取市场的隐式上延）。
+- **备份按建议改记版本**（只在备份副本里改，本机 `node_modules` 与 profile 的 `package.json` 不动）：
+  - 本机已装且适配的，备份记下当前安装的确切版本（换台机器照着装，不漂移）；仅限普通仓库版本范围，`npm:` 别名 / `github:` / `git+…` / 本地路径照原样保留并标注，不改成裸版本号；
+  - 本机已装但不适配的，改记声明适配当前 DSH 的最新已发布版本；一个都没有就这份备份先不带它（依赖与 `bundles` 一并去掉）；
+  - 没说明适配范围或读不到本机安装的，原样保留范围并标注；连不上 npm 官方源时没查到的照原样，状态标为离线，其余照常给建议。
+  - 定时备份静默按建议处理；手动备份先出建议卡确认。
+- **DSH 自带的插件不算可换版本**：在 `dependencies` 里没有版本号的宿主自带插件，建议项标 `host: true`，明细里单列「随 DSH 提供」：不记版本、不安装，也不计入「几个插件能恢复 / 几个要记版本」的数量。整份清单只有宿主插件时，备份与恢复都只说「随 DSH 提供」并只处理配置文件，不再说「记下版本」或「恢复 N 个插件」。
+- **恢复按建议选版本**：先解析备份里的依赖写法（`^`、`~`、精确版本、dist-tag）实际会装的版本，再分情况处理。适配的原样恢复；不适配的换成最新显式兼容版本（写精确依赖），一个都没有就从备份副本的依赖与 `bundles` 跳过（本机原来已装的同名插件不会被卸载）；没说明的原样并标注；不是仓库版本号、找不到、认不出 DSH 版本或连不上仓库的不猜，照原样恢复（离线时整条建议不给替换项，要用户确认）。
+- **「换成旧版本」会真的落到已装插件上**：`installRestoredDeps` 新增 `repin` 参数；建议里标为 `switch` 的依赖即使 `node_modules` 里已有别的版本，也会被 pnpm 换成钉住的版本（快路径 `pnpm install`；慢路径 `pnpm add … --save-exact` 不让 pin 被改回 `^` 范围）。未被建议换版本的已装插件照旧不动。`doRestore` 从建议里挑出 `switch` 名单交给安装阶段。
+- **设置页新 UI（纸 · 墨 · 朱）**：整页换成纸面主题，浅色 / 深色跟随系统或页面，根标题和印章用宋体、版本号等宽、朱砂主按钮，微动效并尊重 `prefers-reduced-motion`。点「立即备份」或「恢复」不再往表单下塞卡片，而是盖一张浮动建议弹窗（固定遮罩、最宽 460px）：一句结论 + 主按钮 + 取消；「展开看看这 N 个插件」才看逐插件分组明细（换成旧版本：旧版本划线，旁边给朱砂色新版本；先跳过；原样恢复；需要留意：琥珀色标注）；进行中主按钮禁用并显示「正在备份… / 正在恢复…」；完成盖章「已备份 / 已恢复」，取消盖灰章「已取消」并写明没有任何上传或改动，可「重新看看」或「收起」。取消恢复不再用 `window.confirm`，改由弹窗的「取消」承担。
+- **建议弹窗的排版与交互**：标题/正文改用 13px 级的无衬线正文体系（结论 15px 半粗、明细 13/12px、按钮 13px 高与插件按钮一致），不再用海报式大标题；弹窗打开锁背景滚动、焦点移入、Tab / Shift+Tab 循环、关闭时焦点还给触发按钮（按钮查询期间会先变禁用，所以记点击那一刻的元素）；Esc 等于取消或收起，进行中按 Esc 被弹窗吃掉；恢复成功的重启提示合并进完成态，点击「知道了」或 Esc 一次收起并清掉重启记录，不再出现上下两层弹窗。
+- **RPC**：新增只读 `planBackup` 返回 `{ok, advice, planId, expiresAt}`，`planRestore`（`gist`）返回 `{ok, gistId, advice, planId, expiresAt}`（与真正恢复同一套 token / 解析 / 下载 / 严格校验 / `.npmrc` 拒收门禁，不写任何文件）；`backupNow` 与 `restore` 新增可选 `compat: true`，不传即旧行为；配合 `compat: true` 还可传 `planId`，确认的就是界面上看到的那一份建议（见下方「加固」）。`lib/index.js` 新导出 `planRestoreFromGist`、`planBackupNow`、`planBackup`、`planRestore`、`applyBackupAdvice`、`applyRestoreAdvice`、`PACKUMENT_NOT_FOUND`、`pendingPlans`、`PlanStore`、`backupPlanFingerprint`、`restorePlanFingerprint`、`manifestFacts`、`hostCompatibility`、`createNpmFetcher`、`publishedVersions`、`resolveSpec`、`newestCompatible`、`detectHostVersion`、`DEFAULT_REGISTRY`。
+
+### 加固
+
+- **确认后执行的是用户看到的那一份建议**（`src/plans.ts` + `src/operations.ts`）：以前点「按建议备份 / 恢复」后，后端只凭 `compat` 标志当场重算，等待期间仓库从离线变可达或插件清单被改动，实际处理的可能不是卡片上写的那份。现在 `planBackup` / `planRestore` 把算好的建议放进内存里的待确认表并返回 `planId`；`backupNow` / `restore` 凭 `planId` 取回原建议并核对指纹（备份：宿主版本 + 当前 `package.json`；恢复：宿主版本 + 原始 Gist 内容），核对通过才执行，且一张建议只能用一次。有效期 5 分钟、最多同时保留 16 张、进程重启即清空（没有卡片在屏幕上时不需要兑现旧建议）。过期、已用、模式不符或指纹变了都返回 `code: "plan_stale"`，不写文件也不上传。
+- **建议作废时自动重核，不把报错甩给用户**：真实设置页收到 `plan_stale` 后清掉进行中/完成态与旧的恢复进度，提示「情况有变化，请再看一眼」，立即重新请求建议并让用户重新确认；第二次确认携带新的 `planId`。备份不再误报成功，恢复不会留下进度卡或重启提示。
+- **仓库明确没有（404）与连不上分开**：`fetchPackument` 对 HTTP 404 返回 `PACKUMENT_NOT_FOUND`，其他失败（断网、超时、5xx 等）仍返回 `null`。备份时已装但不适配、仓库又明确查不到的插件标「仓库里找不到（可能没公开或还没发布）」并先不带，其余照常；恢复时只标注「仓库里找不到」并保留原样尝试安装，不再让一个私有/未发布插件把整张恢复卡变成离线。混合情况下，已经确定的 404 结论保留，只有没查成的才标「未核对」。离线或未应用建议时，完成文案只说「备份按原样恢复」，不再声称处理了多少插件。
+- **确认请求传递 `planId`**：真实前端在 `planBackup` / `planRestore` 回包后记住 `planId`，`backupNow` / `restore` 携带它；不传时后端保持旧行为按当前情况现算（定时备份走这条路径）。
+
+### 测试
+
+- 新增 `scripts/itest-advisor.mjs`（115 项断言：含宿主自带插件的单独计数、全宿主清单文案与不改写清单，以及 404 与离线的区分、备份剔除与恢复保留、混合情况保留已确定的 404 结论）、`scripts/itest-plans.mjs`（34 项断言：取回原建议对象、一次性、模式不符不消耗、指纹变化作废并丢弃、过期清理、容量淘汰、指纹只随相关输入变化）与 `scripts/itest-repin.mjs`（21 项断言，PATH 里放假 pnpm 垫片，验证快慢两条安装路径都会把已装副本换成 pin 且不改无关插件、不联网）。全量 `scripts/itest-*.mjs`、`gist-hardening-test.mjs`（18/18）与 `build.mjs` 在升级后的开发依赖（`cordis` 4.2.1 / 三个宿主包 0.3.0-rc.4）上通过；`itest-compat.mjs` 因本机未安装 dshmarket 照旧 SKIP；`diff-gists.mjs` 是需要两个 Gist 参数的手动工具。`tsc --noEmit` 零错误。
+- `itest-host-compat.mjs` 跟上 0.3 宿主契约：`dsh-host-webserver` 0.3 的命名路由默认需要已登录的 `Peer`，没有 `webserver/authorize` 准入决定时同步返回 503 `authentication unavailable`。夹具注册 `webserver/authorize` 监听并放行一个测试 Peer（真实应用里由连接 / 登录服务提供），插件的 Origin / 方法检查仍照常跑；32 项全过。
+- 真实客户端脚本用无头 Chrome + React 18 在测试夹具（mock RPC）里跑过交互 / 布局检查：浅色与深色令牌、桌面 1320 与移动 390 无横向溢出、备份与恢复的完整链路（建议、展开、接受、进行中、完成、收起）与取消后重新看看，离线场景主按钮为「照原样恢复」且 `compat:false`；还检查了弹窗居中与 460px 宽、对话框语义、背景滚动锁、焦点移入与关闭后归还、Tab / Shift+Tab 循环、进行中 Esc 不关窗、已取消后 Esc 收起、恢复完成只有一张弹窗且「知道了」一次清干净。**真实宿主只点过修正前的备份建议卡**：在临时 DSH home 的 `advice-live` profile 里点「立即备份」，宿主当时加载的是早先的构建，卡上把 DSH 自带插件也算进「这 4 个插件都适配……备份会记下它们现在的版本」；由此发现并修了上面的宿主插件计数 / 文案，修正后的构建只重新跑过断言与无头夹具，尚未在实机重开确认。
+- 无头夹具另覆盖了 `planId` 透传与 `plan_stale`：备份第一次确认发送 `pb-1`，作废后回到新建议、只重核一次、不显示原始错误、不上传，第二次发送 `pb-2` 才到「已备份」；恢复同理（第一次 `pr-1` 作废，重核后带 `pr-2` 完成），作废后不残留进度文字或重启提示。以上仍是 mock RPC，不代表真实宿主上的网络与安装路径已复验。
+
+### 说明
+
+- **版本与开发依赖基线**：`package.json` 的发布版本从 `0.2.1` 升到 `0.3.0`。对外的 peer / `engines.dsh` 范围保持不动（仍从 `0.2.1-rc.1` 起、支持到 `0.3.x`，不照搬只面向 0.3 的新插件）；`devDependencies` 对齐当前主流插件在用的 0.3 开发栈：`@deepseek-ai/cordis` 4.1.0 升到 4.2.1、`dsh-host-webserver` / `dsh-settings` / `dsh-storage-domain` 0.2.2-rc.1 升到 0.3.0-rc.4、`@deepseek-ai/schemastery` ^3.18.5 升到 ^3.20.1；`@types/node` / `esbuild` / `typescript` / `vite` / `zod` 的现有范围已覆盖当前版本，未改。已重新安装并刷新 `pnpm-lock.yaml`，在 0.3.0-rc.4 宿主契约上重新构建、类型检查与跑全量测试。
+- **宿主兼容声明放宽到 `0.3.x`**：三个 DSH 宿主包的 peer 从 `^0.2.1-rc.1` 改为 `>=0.2.1-rc.1 <0.4.0-0`，并声明同范围的顶层 `engines.dsh`（未申请任何版本豁免）。本机 DSH NEXT 2.0.29-next（内置 dsh 0.3.0-rc.3）上经官方插件管理器 link 本地仓库目录后安装成功，插件条目 `enabled: true`、`fiberPhase: active`。后端加载与激活已实机确认；真实设置页只点过修正前构建的「立即备份」出建议卡（只读 `planBackup`，没有确认上传），完整备份 / 恢复流程与修正后的构建尚未在实机验证。
+- 检查建议只依据插件 manifest 的声明。旧版 DSH（0.2 线）没有运行时兼容守卫，声明与实际行为不符时仍要等启动后才暴露；恢复后的安装、启动预检与回滚照旧。
+- **0.2.x 下限现在有真宿主联调覆盖**：`scripts/itest-host-compat.mjs` 重构为共用套件 `scripts/host-compat-suite.mjs`（0.3 入口）+ 新入口 `scripts/itest-host-compat-0.2.mjs`。0.2 入口钉在 `scripts/host-compat-0.2/` 夹具（`cordis` 4.1.0、`dsh-host-webserver` 0.2.2-rc.1、`dsh-storage` / `dsh-storage-domain` 0.2.2-rc.5，`package-lock.json` 随仓库提交、首次运行按需 `npm ci`，Windows 上经 `cmd.exe /c npm` 调用），并挂**真 storage 栈**（真 `dsh-storage` hub + 顶替 json backend 位置的内存 kv backend + 真 domain 层），断言插件真通过 0.2 domain 层打开 `gist_autosync` 域，且在 backend 预置一条合法记录经 domain `loadAll` + zod 解析后由插件 `getConfig` 返回，闭环证明 open 完整成功且 store 被真实使用，而非 `kv.open` 被调用后静默回落 config.json（35 项全过；预置记录写法源于跨厂商复审指出的断言薄点，openedUnits 只证明 open 被调用，不证明 open 成功）。夹具选 0.2 线最终版 rc.5 而非 rc.1 的原因：0.2 线早期版本传递依赖拉到带 HIGH 告警 GHSA-mrhx-c7xc-m3w5（zod 内存耗尽）的 zod，rc.5 起装 zod 4.6.6，即现在的 0.2.x 宿主实际会装到的组合。同时验证了 0.2 与 0.3 宿主行为差（0.2 无认证准入、命名路由直接 200）。剩余未覆盖：0.2 线 kv backend 是内存替身（真宿主为 json 文件 backend 的持久化语义，以及 `invalidRecords: 'backup-and-skip'` 坏记录路径，夹具表内只有合法记录）；`dsh-settings` 两线均未挂载（插件 `inject` 只有 `webServer`，不依赖它）。
+- **已知未修（独立复审发现，尚未实机验证）**：`switch` 降级后若随后回滚，只回滚配置文件，不回滚 `node_modules` 里已换掉的版本；建议规则比宿主安装闸门读得宽（还看 `dsh.engines.dsh` 与 `@deepseek-ai/dsh-*` dependencies），标注「适配」不等于宿主一定放行；建议卡不再承诺恢复前快照已装插件，只有配置文件写入失败或依赖全部装不上且一个都没装成时才回滚文件。
+
 ## [0.2.1] - 2026-11-06
 
-这一版只加图标与兼容范围调整，不动任何备份/恢复行为：`restore`、`restoreProgress` 的契约与备份格式都没变，0.2.0 的备份与它完全互认。
+这一版加了图标与兼容范围调整，并吸收了 dshmarket 上游的两笔备份/恢复安全修补（`21259c1`、`d915bd1`）。`restore`、`restoreProgress` 的契约与备份格式都没变，0.2.0 的备份与它互认；但含 `.npmrc` 或 pnpmfile 的备份现在会被拒收，见下方「安全修补」。
+
+### 安全修补（吸收自 dshmarket 上游）
+
+- **`*.tmp` 残片不再进备份**（`d915bd1`）：遍历规则从只跳过 `*.bak` 扩为 `/\.(?:bak|tmp)\b/i`，原子写（临时文件 + rename）崩溃后留下的 `context-trim-calibration.json.tmp-30356`、`pnpm-lock.yaml.<hash>.tmp`、`draft.tmp.json` 都不再被打包上传；大小写不敏感，带词边界，`templates.tmpl` 这类正常配置不会被误伤。预览与真正备份走同一条收集路径，看到的数字就是上传的数字。
+- **合并恢复不再采纳备份里的安装脚本**（`21259c1`）：`mergeManifests` 合并 `package.json` 时，`scripts`（`preinstall` / `postinstall` 等）只保留本机现有的；本机没有就不写这个字段，备份里的一律不进。依赖仍以备份为准覆盖冲突项，`bundles` 仍取并集。
+- **合并恢复不再采纳备份里的构建许可**（`21259c1`）：`pnpm.onlyBuiltDependencies`、`pnpm.allowBuilds`、`pnpm.hooks` 只认本机的；合并时先取备份里除这三个以外的普通 pnpm 设置，再用本机的整块覆盖，本机已有的普通设置也不会丢；结果为空就删掉 `pnpm` 字段，不留下空对象。
+- **pnpmfile 在校验阶段被拒绝**（`21259c1`）：`validateBackupStrict` 遇到 `.pnpmfile.cjs` / `.mjs` / `.js` / `.ts`（带不带点、根目录或子目录、大小写变体）直接返回错误并点名文件，说明它会在安装依赖时自动运行、请从 profile 移除后重新备份；`my.pnpmfile.cjs`、`pnpmfile.json` 这类同名近似文件不受影响。
+- **Gist 恢复拒收带 `.npmrc` 的备份**（`21259c1`）：新增 `isNpmrcPath`（大小写不敏感，兼容 Windows 反斜杠）与 `remoteRestoreRefusal` 两个纯函数；`doRestore` 在校验通过后、写入任何文件之前调用，备份里只要有一份 `.npmrc`（根目录、子目录或大小写变体）就整份拒绝，返回 `restore_refused`，报错列出全部涉事路径，并说明原因（`.npmrc` 决定 pnpm 从哪个源下载、用哪份凭据）与下一步（从 profile 移除后重新备份，本机需要的下载源或凭据手动配置）。
+- **没有照搬的部分**：dshmarket 在合并 pnpm 设置时会丢掉本机的普通键、并在 `skipProtectedPackageManagerFiles` 时跳过 `pnpm-workspace.yaml`；这两点不在本次四条修补范围内，本插件保持原有行为（本机普通 pnpm 键保留，`pnpm-workspace.yaml` 照常写回）。
+- **兼容性说明**：导出侧仍与上游遍历规则对齐，隐藏文件 `.npmrc` 与 pnpmfile 照常打进备份，所以 profile 里有这两类文件的机器能备份、但这份备份在 Gist 恢复时会被整份拒收 —— 这是故意的，避免远程备份改写本机的下载源、凭据或安装期可执行代码。结构校验本身仍接受格式正确的 `.npmrc` 条目（与上游 `validatedBackup` 对齐），拒绝发生在 Gist 恢复入口。
+- **测试**：新增 `scripts/itest-security-hardening.mjs`（69 项检查：`*.tmp`/`*.bak` 跳过与 `*.tmpl` 不误伤、预览一致、`scripts` 与三类 pnpm 许可键的采纳/保留/删除/普通键合并、依赖与 bundles 回归、11 种 pnpmfile 写法被拒与 5 种近似名放行、`.npmrc` 路径判定与拒收报错三要素、拒收前不落盘）。全量回归 17 个脚本：新增脚本 69/69、其余 13 个 `itest-*.mjs` 与 `gist-hardening-test.mjs`（18/18）全绿，`itest-compat.mjs` 因本机未安装 dshmarket 照旧 SKIP。
 
 ### 新增
 
@@ -13,10 +63,10 @@
 ### 变更
 
 - **peer 范围收敛为 `^0.2.1-rc.1`**：三个宿主包（`dsh-host-webserver` / `dsh-settings` / `dsh-storage-domain`）不再声明 `0.1.5-rc.1`–`0.1.7-rc.2` 那几条老线，只支持 `0.2.1-rc.1` 及之后的 `0.2.x`。宿主的兼容性闸门用 `includePrerelease: true` 判定，所以这一条同样覆盖 `0.2.2-rc.1`。
-- **devDependencies 对齐 0.2.2-rc.1**：三个宿主包与 `cordis`（4.1.0）都换成精确版本，回归跑在新宿主上：`tsc --noEmit` 零错误，16 个测试脚本全绿（含用真宿主 + 真 HTTP 的 `itest-host-compat`）。
+- **devDependencies 对齐 0.2.2-rc.1**：三个宿主包与 `cordis`（4.1.0）都换成精确版本，回归跑在新宿主上：`tsc --noEmit` 零错误，17 个测试脚本全绿（含用真宿主 + 真 HTTP 的 `itest-host-compat` 与新增的 `itest-security-hardening`）。
 - **删除 `dsh.engines.dsh`**：宿主闸门只读**顶层** `engines.dsh`，写在 `dsh` 子块里的这一条从未被读取，属于假约束，去掉以免误导。
 
-- **packageManager 升到 pnpm 12.18.0**：开发与 CI 统一用 pnpm 12。12 会在 `pnpm-lock.yaml` 顶部多写一个 YAML 文档，记录 pnpm 自己的平台包（`packageManagerDependencies` + `@pnpm/exe.*`），项目依赖那段原样不动；全新项目里也是同样的形态，不是文件损坏。`pnpm install --frozen-lockfile`、`tsc --noEmit`、构建与 16 个测试脚本在 12.18.0 下全部通过。
+- **packageManager 升到 pnpm 12.18.0**：开发与 CI 统一用 pnpm 12。12 会在 `pnpm-lock.yaml` 顶部多写一个 YAML 文档，记录 pnpm 自己的平台包（`packageManagerDependencies` + `@pnpm/exe.*`），项目依赖那段原样不动；全新项目里也是同样的形态，不是文件损坏。`pnpm install --frozen-lockfile`、`tsc --noEmit`、构建与 17 个测试脚本在 12.18.0 下全部通过。
 
 ## [0.2.0] - 2026-10-26
 
@@ -242,6 +292,7 @@
 - 严格备份结构校验（格式、路径安全、无重复路径），上限 256 文件 / 1MB。
 - 设置页 UI：Token 独立保存、测试连接、立即备份、恢复进度、上传记录（最近 20 条）、浮动 toast 提示。
 
+[0.3.0]: https://github.com/jacket-sikaha/dsh-market-gist-autosync/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/jacket-sikaha/dsh-market-gist-autosync/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/jacket-sikaha/dsh-market-gist-autosync/compare/v0.1.13...v0.2.0
 [0.1.13]: https://github.com/jacket-sikaha/dsh-market-gist-autosync/compare/v0.1.12...v0.1.13

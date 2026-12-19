@@ -26,7 +26,22 @@ export function entryContent(file: FileEntry): string {
   return entryText(file)
 }
 
-/** Merge backup manifest into current: union bundles, overlay deps (current kept, backup wins conflicts). */
+/**
+ * pnpm settings that authorize dependency install scripts. They are never
+ * taken from a backup: only the target profile's own values survive a merge.
+ */
+const PNPM_APPROVAL_KEYS = new Set(['onlyBuiltDependencies', 'allowBuilds', 'hooks'])
+
+/**
+ * Merge backup manifest into current: union bundles, overlay deps (current
+ * kept, backup wins conflicts).
+ *
+ * Three parts of the manifest are NOT merged from the backup, because they
+ * decide what code runs on this machine rather than what gets installed:
+ * top-level `scripts`, and `pnpm.onlyBuiltDependencies` / `pnpm.allowBuilds` /
+ * `pnpm.hooks`. The target profile's own values are kept, or the key is left
+ * out. Aligned with dshmarket's mergeRestoreManifest (21259c1).
+ */
 export function mergeManifests(backupJson: Record<string, unknown>, current: Record<string, unknown>): Record<string, unknown> {
   const asObj = (v: unknown): Record<string, unknown> => (v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
   const backupDeps = asObj(backupJson.dependencies)
@@ -44,6 +59,39 @@ export function mergeManifests(backupJson: Record<string, unknown>, current: Rec
   const curDsh = asObj(current.dsh)
   const curProfile = asObj(curDsh.profile)
   merged.dsh = { ...asObj(backupJson.dsh), ...curDsh, profile: { ...asObj(asObj(backupJson.dsh).profile), ...curProfile, bundles: [...bundleSet] } }
+
+  // Never adopt lifecycle `scripts` from a backup manifest: preinstall /
+  // postinstall commands carried by a backup would run on the target at the
+  // next `pnpm install`. Keep what the target already declared, or omit it.
+  if (Object.hasOwn(current, 'scripts')) merged.scripts = current.scripts
+  else delete merged.scripts
+
+  // Never adopt build-script approvals or pnpm hooks from a backup manifest:
+  // they decide which dependencies may run their own install scripts, so a
+  // backup could otherwise silently authorize postinstall code. The target's
+  // own approvals are preserved verbatim; backup pnpm settings other than
+  // these three still merge, and the target wins on conflicts as before.
+  const currentPnpm = current.pnpm !== null && typeof current.pnpm === 'object' && !Array.isArray(current.pnpm)
+    ? current.pnpm as Record<string, unknown>
+    : undefined
+  const backupPnpm = backupJson.pnpm !== null && typeof backupJson.pnpm === 'object' && !Array.isArray(backupJson.pnpm)
+    ? backupJson.pnpm as Record<string, unknown>
+    : undefined
+  if (backupPnpm !== undefined || currentPnpm !== undefined) {
+    const pnpmMerged: Record<string, unknown> = {}
+    if (backupPnpm !== undefined) {
+      for (const [key, val] of Object.entries(backupPnpm)) {
+        if (PNPM_APPROVAL_KEYS.has(key)) continue
+        pnpmMerged[key] = val
+      }
+    }
+    if (currentPnpm !== undefined) {
+      for (const [key, val] of Object.entries(currentPnpm)) pnpmMerged[key] = val
+    }
+    if (Object.keys(pnpmMerged).length > 0) merged.pnpm = pnpmMerged
+    else delete merged.pnpm
+  }
+
   return merged
 }
 

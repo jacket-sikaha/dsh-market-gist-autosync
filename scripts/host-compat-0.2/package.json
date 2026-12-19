@@ -1,0 +1,12 @@
+{
+  "name": "dsh-market-gist-autosync-host-compat-0.2-fixture",
+  "private": true,
+  "type": "module",
+  "description": "Pinned 0.2 host stack for the host-compat integration test. Installed on demand; never published.",
+  "dependencies": {
+    "@deepseek-ai/cordis": "4.1.0",
+    "@deepseek-ai/dsh-host-webserver": "0.2.2-rc.1",
+    "@deepseek-ai/dsh-storage": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-storage-domain": "0.2.2-rc.5"
+  }
+}

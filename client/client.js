@@ -37,7 +37,7 @@ window.__ModuleLoader__.load({
             margin: "18px 0 6px",
             fontSize: 13,
             fontWeight: 600,
-            color: "#1f2328",
+            color: "var(--gmp-ink)",
             display: "flex",
             alignItems: "center",
             gap: 6,
@@ -48,7 +48,7 @@ window.__ModuleLoader__.load({
             display: "inline-block",
             width: 3,
             height: 14,
-            background: "#4f6ef7",
+            background: "var(--gmp-accent)",
             borderRadius: 2,
           },
         }),
@@ -67,7 +67,7 @@ window.__ModuleLoader__.load({
                   width: 5,
                   height: 5,
                   borderRadius: "50%",
-                  background: "#dc2626",
+                  background: "var(--gmp-accent)",
                 },
               })
             : null,
@@ -78,7 +78,7 @@ window.__ModuleLoader__.load({
     function Hint(props) {
       return React.createElement(
         "div",
-        { style: { fontSize: 11, color: "#8b93a1", marginBottom: 8 } },
+        { style: { fontSize: 11, color: "var(--gmp-ink-3)", marginBottom: 8 } },
         props.children,
       );
     }
@@ -93,7 +93,7 @@ window.__ModuleLoader__.load({
             style: {
               display: "block",
               fontSize: 12,
-              color: "#6b7280",
+              color: "var(--gmp-ink-2)",
               marginBottom: 4,
             },
           },
@@ -111,16 +111,16 @@ window.__ModuleLoader__.load({
             boxSizing: "border-box",
             padding: "7px 10px",
             fontSize: 13,
-            border: "1px solid #e5e7eb",
+            border: "1px solid var(--gmp-line-strong)",
             borderRadius: 6,
-            background: "#fff",
-            color: "#1f2328",
+            background: "var(--gmp-card)",
+            color: "var(--gmp-ink)",
           },
         }),
         props.hint
           ? React.createElement(
               "div",
-              { style: { fontSize: 11, color: "#8b93a1", marginTop: 3 } },
+              { style: { fontSize: 11, color: "var(--gmp-ink-3)", marginTop: 3 } },
               props.hint,
             )
           : null,
@@ -162,9 +162,9 @@ window.__ModuleLoader__.load({
             fontSize: 13,
             borderRadius: 6,
             cursor: props.disabled ? "default" : "pointer",
-            border: "1px solid #4f6ef7",
-            background: props.primary === false ? "#fff" : "#4f6ef7",
-            color: props.primary === false ? "#4f6ef7" : "#fff",
+            border: "1px solid var(--gmp-accent)",
+            background: props.primary === false ? "var(--gmp-card)" : "var(--gmp-accent)",
+            color: props.primary === false ? "var(--gmp-accent)" : "var(--gmp-btn-fg)",
             opacity: props.disabled ? 0.5 : 1,
             marginRight: 8,
           },
@@ -229,6 +229,367 @@ window.__ModuleLoader__.load({
       return min + " 分 " + (rest < 10 ? "0" + rest : rest) + " 秒";
     }
 
+    // -- 纸 · 墨 · 朱：插件自己的主题层 -------------------------------------------
+    // 所有颜色只在这里定义。浅色是宣纸、墨字、朱砂印；深色是夜读的靛墨。
+    // 宿主页面其余部分不受影响：变量挂在 .gmp-root 上，弹窗都渲染在它内部。
+    var GMP_LIGHT = [
+      "--gmp-page:#f3ecdd;",
+      "--gmp-card:#fffdf8;",
+      "--gmp-bar:#f2ecdf;",
+      "--gmp-input:#fffdf8;",
+      "--gmp-ink:#1f1b16;",
+      "--gmp-ink-2:#4d463b;",
+      "--gmp-ink-3:#857b6a;",
+      "--gmp-line:rgba(31,27,22,.12);",
+      "--gmp-line-strong:rgba(31,27,22,.24);",
+      "--gmp-accent:#c2452d;",
+      "--gmp-moss:#3f6b52;",
+      "--gmp-amber:#946416;",
+      "--gmp-btn-bg:#1f1b16;",
+      "--gmp-btn-fg:#fbf6ea;",
+      "--gmp-chip:rgba(31,27,22,.05);",
+      "--gmp-tint:rgba(194,69,45,.10);",
+      "--gmp-tint-warn:rgba(148,100,22,.10);",
+      "--gmp-tint-moss:rgba(63,107,82,.10);",
+      "--gmp-shadow:rgba(74,52,24,.16);",
+    ].join("");
+    var GMP_DARK = [
+      "--gmp-page:#12151b;",
+      "--gmp-card:#1d2129;",
+      "--gmp-bar:#12151a;",
+      "--gmp-input:#1d2129;",
+      "--gmp-ink:#efe8d8;",
+      "--gmp-ink-2:#bcb4a3;",
+      "--gmp-ink-3:#8b8476;",
+      "--gmp-line:rgba(239,232,216,.12);",
+      "--gmp-line-strong:rgba(239,232,216,.24);",
+      "--gmp-accent:#e07157;",
+      "--gmp-moss:#82b092;",
+      "--gmp-amber:#d6a557;",
+      "--gmp-btn-bg:#efe8d8;",
+      "--gmp-btn-fg:#161920;",
+      "--gmp-chip:rgba(239,232,216,.07);",
+      "--gmp-tint:rgba(224,113,87,.14);",
+      "--gmp-tint-warn:rgba(214,165,87,.13);",
+      "--gmp-tint-moss:rgba(130,176,146,.14);",
+      "--gmp-shadow:rgba(0,0,0,.45);",
+    ].join("");
+    var GMP_CSS = [
+      ".gmp-root{" + GMP_LIGHT + "font-family:\"Noto Sans SC\",\"Microsoft YaHei UI\",\"PingFang SC\",\"Hiragino Sans GB\",sans-serif;color:var(--gmp-ink);background:radial-gradient(120% 80% at 0% 0%,var(--gmp-card) 0%,var(--gmp-page) 58%);border:1px solid var(--gmp-line);border-radius:16px;padding:14px 20px 20px;box-sizing:border-box;box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 10px 30px -22px var(--gmp-shadow);}",
+      "@media (prefers-color-scheme:dark){.gmp-root{" + GMP_DARK + "}}",
+      ".dark .gmp-root,[data-theme=\"dark\"] .gmp-root,[data-color-scheme=\"dark\"] .gmp-root{" + GMP_DARK + "}",
+      ".gmp-root *{box-sizing:border-box}",
+      ".gmp-root input,.gmp-root select,.gmp-root textarea{font-family:inherit;color:var(--gmp-ink);background:var(--gmp-input);}",
+      ".gmp-root input::placeholder{color:var(--gmp-ink-3);opacity:.75}",
+      ".gmp-root h2{font-family:\"Noto Serif SC\",\"Source Han Serif SC\",\"Songti SC\",\"STSong\",serif;letter-spacing:.02em}",
+      ".gmp-root button{font-family:inherit}",
+      ".gmp-root a{color:var(--gmp-accent)}",
+      // 建议是一张浮动弹窗：盖在设置页上，正文里不再插一大块卡片。
+      // 字体、圆角、按钮高度都与插件里的其他弹窗同一档（13px 正文 / 12px 注释），
+      // 纸墨朱只留在底色、主按钮和右上角落章上，不再用海报式大标题。
+      ".gmp-advisor-backdrop{position:fixed;inset:0;z-index:900;display:flex;padding:20px;background:rgba(15,23,42,.45);overflow-y:auto;animation:gmp-backdrop-in .18s ease both}",
+      ".gmp-card{position:relative;width:min(460px,100%);margin:auto;flex:none;background:var(--gmp-card);border:1px solid var(--gmp-line-strong);border-radius:12px;padding:18px 20px 14px;box-shadow:0 20px 50px rgba(15,23,42,.28);overflow:hidden;animation:gmp-card-in .24s cubic-bezier(.2,.7,.2,1) both}",
+      ".gmp-card::before{content:\"\";position:absolute;left:0;top:0;height:2px;width:44%;background:linear-gradient(90deg,var(--gmp-accent),rgba(194,69,45,0) 100%)}",
+      ".gmp-card.has-stamp .gmp-card-lead{padding-right:72px}",
+      ".gmp-card:focus{outline:none}",
+      ".gmp-card-lead{position:relative;z-index:1}",
+      ".gmp-eyebrow{display:flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.08em;color:var(--gmp-ink-3);font-weight:600}",
+      ".gmp-eyebrow i{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--gmp-accent)}",
+      ".gmp-h{font-family:inherit;font-weight:600;font-size:15px;line-height:1.55;margin:6px 0 4px;color:var(--gmp-ink);letter-spacing:0;overflow-wrap:anywhere}",
+      ".gmp-num{font-family:\"Cascadia Mono\",\"JetBrains Mono\",Consolas,monospace;font-weight:600;color:var(--gmp-accent);font-size:.95em;letter-spacing:0;padding:0 1px}",
+      ".gmp-sub{font-size:13px;line-height:1.7;color:var(--gmp-ink-2);margin:0}",
+      ".gmp-sub .gmp-num{color:inherit;font-weight:600}",
+      ".gmp-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:14px}",
+      ".gmp-btn{appearance:none;border:1px solid transparent;border-radius:6px;padding:7px 14px;font-size:13px;font-weight:600;line-height:1.4;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:transform .12s ease,opacity .15s ease,background .15s ease}",
+      ".gmp-btn:active{transform:translateY(1px)}",
+      ".gmp-btn:disabled{opacity:.6;cursor:default}",
+      ".gmp-btn-primary{background:var(--gmp-accent);color:var(--gmp-btn-fg)}",
+      ".gmp-btn-primary:hover:not(:disabled){opacity:.9}",
+      ".gmp-btn-ghost{background:transparent;color:var(--gmp-ink-2);font-weight:500}",
+      ".gmp-btn-ghost:hover{background:var(--gmp-chip);color:var(--gmp-ink)}",
+      ".gmp-spinner{width:11px;height:11px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:gmp-spin .7s linear infinite;display:inline-block}",
+      ".gmp-more{display:flex;align-items:center;gap:8px;width:100%;margin-top:12px;padding:10px 0 0;background:none;border:none;border-top:1px solid var(--gmp-line);color:var(--gmp-ink-2);font-size:12px;cursor:pointer;text-align:left}",
+      ".gmp-more:hover{color:var(--gmp-ink)}",
+      ".gmp-plus{width:16px;height:16px;border-radius:50%;border:1px solid var(--gmp-line-strong);display:inline-flex;align-items:center;justify-content:center;font-size:12px;line-height:1;transition:transform .25s ease;flex:none}",
+      ".gmp-more[aria-expanded=\"true\"] .gmp-plus{transform:rotate(45deg)}",
+      ".gmp-more .gmp-hint{margin-left:auto;color:var(--gmp-ink-3);font-size:11px}",
+      ".gmp-details{overflow:hidden}",
+      ".gmp-details-in{margin-top:4px;animation:gmp-rise .24s ease both}",
+      ".gmp-group{margin-top:12px}",
+      ".gmp-group-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}",
+      ".gmp-dot{width:5px;height:5px;border-radius:50%;flex:none;background:var(--gmp-ink-3)}",
+      ".gmp-tone-ok .gmp-dot{background:var(--gmp-moss)}",
+      ".gmp-tone-switch .gmp-dot{background:var(--gmp-accent)}",
+      ".gmp-tone-warn .gmp-dot{background:var(--gmp-amber)}",
+      ".gmp-tone-skip .gmp-dot{background:var(--gmp-ink-3)}",
+      ".gmp-group-title{font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--gmp-ink)}",
+      ".gmp-group-count{font-family:\"Cascadia Mono\",Consolas,monospace;font-size:11px;color:var(--gmp-ink-3)}",
+      ".gmp-group-desc{font-size:12px;line-height:1.6;color:var(--gmp-ink-3);margin:2px 0 2px 11px}",
+      ".gmp-row{display:grid;grid-template-columns:minmax(128px,184px) minmax(0,1fr);column-gap:14px;row-gap:2px;padding:7px 0;border-bottom:1px solid var(--gmp-line);animation:gmp-row-in .22s ease both}",
+      ".gmp-row:last-child{border-bottom:none}",
+      ".gmp-row-name{font-size:13px;font-weight:600;color:var(--gmp-ink);word-break:break-word;line-height:1.55}",
+      ".gmp-vers{display:flex;align-items:center;flex-wrap:wrap;gap:5px;min-width:0}",
+      ".gmp-ver{font-family:\"Cascadia Mono\",\"JetBrains Mono\",Consolas,monospace;font-size:11.5px;line-height:1.5;border-radius:4px;padding:1px 6px;word-break:break-all}",
+      ".gmp-ver-same{color:var(--gmp-ink-2);background:var(--gmp-chip)}",
+      ".gmp-ver-old{color:var(--gmp-ink-3);text-decoration:line-through;text-decoration-thickness:1px}",
+      ".gmp-ver-arrow{color:var(--gmp-accent);font-size:11.5px;font-weight:700}",
+      ".gmp-ver-new{color:var(--gmp-accent);background:var(--gmp-tint);font-weight:600}",
+      ".gmp-ver-warn{color:var(--gmp-amber);background:var(--gmp-tint-warn);font-weight:600}",
+      ".gmp-badge{font-size:10.5px;line-height:1.5;padding:1px 6px;border-radius:4px;color:var(--gmp-amber);background:var(--gmp-tint-warn);font-weight:600;white-space:nowrap}",
+      ".gmp-tone-switch .gmp-badge{color:var(--gmp-accent);background:var(--gmp-tint)}",
+      ".gmp-row-note{grid-column:1/-1;font-size:12px;line-height:1.6;color:var(--gmp-ink-3);margin:1px 0 0}",
+      ".gmp-foot{margin:12px 0 0;font-size:11.5px;line-height:1.65;color:var(--gmp-ink-3)}",
+      ".gmp-foot::before{content:\"※ \";color:var(--gmp-accent);font-weight:700}",
+      ".gmp-stamp{position:absolute;right:18px;top:16px;width:52px;height:52px;border:2px solid currentColor;border-radius:7px;color:var(--gmp-accent);display:flex;align-items:center;justify-content:center;font-family:\"Noto Serif SC\",\"Songti SC\",serif;font-weight:700;font-size:13px;letter-spacing:.04em;writing-mode:vertical-rl;transform:rotate(5deg);animation:gmp-stamp-in .4s cubic-bezier(.2,1.4,.4,1) both;pointer-events:none;opacity:.9;box-shadow:inset 0 0 0 1px var(--gmp-card),inset 0 0 0 2.5px currentColor;z-index:2}",
+      ".gmp-stamp.muted{color:var(--gmp-ink-3)}",
+      ".gmp-linkbtn{appearance:none;background:none;border:none;padding:0;color:var(--gmp-accent);font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}",
+      "@keyframes gmp-backdrop-in{from{opacity:0}to{opacity:1}}",
+      "@keyframes gmp-card-in{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}",
+      "@keyframes gmp-rise{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}",
+      "@keyframes gmp-row-in{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}",
+      "@keyframes gmp-stamp-in{from{opacity:0;transform:rotate(5deg) scale(1.5)}to{opacity:.9;transform:rotate(5deg) scale(1)}}",
+      "@keyframes gmp-spin{to{transform:rotate(360deg)}}",
+      "@keyframes gmp-slide{from{transform:translateX(-100%)}to{transform:translateX(300%)}}",
+      "@media (max-width:720px){.gmp-root{padding:12px 12px 16px}.gmp-advisor-backdrop{padding:12px}.gmp-card{padding:16px 16px 12px}.gmp-card.has-stamp .gmp-card-lead{padding-right:60px}.gmp-stamp{width:44px;height:44px;font-size:12px;right:14px;top:14px}.gmp-row{grid-template-columns:1fr;row-gap:3px}.gmp-more .gmp-hint{display:none}.gmp-actions .gmp-btn{flex:1 1 auto}}",
+      "@media (prefers-reduced-motion:reduce){.gmp-advisor-backdrop,.gmp-card,.gmp-details-in,.gmp-row,.gmp-stamp{animation:none}.gmp-spinner{animation-duration:2s}}",
+    ].join("\n");
+
+    // 把标题里的数字（版本号、个数）单独染成朱色等宽字，像批注里的朱笔圈点。
+    function highlightNums(text) {
+      var parts = String(text == null ? "" : text).split(/(\d[\w.\-]*)/g);
+      return parts.map(function (part, i) {
+        if (i % 2 === 1) {
+          return React.createElement("span", { key: i, className: "gmp-num" }, part);
+        }
+        return part;
+      });
+    }
+
+    var GMP_GROUPS = {
+      backup: {
+        switch: ["改记成适配的旧版本", "只改备份里记的版本，这台电脑上已装的不动"],
+        skip: ["这份备份先不带", "已发布的版本里没有声明支持这台 DSH 的"],
+        host: ["随 DSH 提供", "由 DSH 自带，备份不用记版本"],
+        keep: ["适配这台 DSH", "备份里记下现在这个版本"],
+        note: ["需要留意", "保留原来的版本范围，换机器后照原样尝试"],
+      },
+      restore: {
+        switch: ["换成适配的旧版本", "原版本不适配，换成声明支持这台 DSH 的最新版"],
+        skip: ["先跳过", "已发布的版本里没有声明支持这台 DSH 的"],
+        host: ["随 DSH 提供", "由 DSH 自带，不用另装"],
+        keep: ["原样恢复", "声明支持这台 DSH，版本不动"],
+        note: ["需要留意", "照备份原样恢复，启动时由 DSH 再检查"],
+      },
+    };
+    var GMP_TONE = { switch: "switch", skip: "skip", host: "ok", keep: "ok", note: "warn" };
+
+    /**
+     * 建议卡片。它只做五件事：说结论、给两个按钮、把明细收起来、
+     * 做完盖章、取消后说清什么都没动。props.phase: suggest | working | done | cancelled。
+     */
+    function AdvisorCard(props) {
+      var advice = props.advice;
+      var phase = props.phase || "suggest";
+      var mode = advice.mode === "backup" ? "backup" : "restore";
+      var dialogRef = React.useRef(null);
+      var openState = React.useState(false);
+      var open = openState[0];
+      var setOpen = openState[1];
+      var items = Array.isArray(advice.items) ? advice.items : [];
+      var counts = advice.counts || { keep: 0, switch: 0, skip: 0, note: 0 };
+      var total = items.length;
+      // 随 DSH 提供的插件只说明现状：不装、不记版本，不能算进“会备份/恢复的插件”。
+      var hostCount = items.filter(function (it) { return it.action === "keep" && it.host === true; }).length;
+      var versioned = total - hostCount;
+      var restorable = versioned - (counts.skip || 0) - (counts.note || 0);
+      var changes = (counts.switch || 0) + (counts.skip || 0);
+      var isWorking = phase === "working";
+      var primaryLabel = "";
+      if (isWorking) {
+        primaryLabel = mode === "backup" ? "正在备份…" : "正在恢复…";
+      } else if (mode === "backup") {
+        if (advice.status === "ok" && changes > 0) primaryLabel = "按建议备份";
+        else if (advice.status === "ok" && versioned === 0) primaryLabel = "只备份配置文件";
+        else if (advice.status === "ok") primaryLabel = "备份这 " + versioned + " 个";
+        else if (advice.status === "offline" && changes > 0) primaryLabel = "按建议备份";
+        else primaryLabel = "照常备份";
+      } else {
+        if (advice.status === "ok" && restorable + (counts.note || 0) === 0) primaryLabel = "只恢复配置文件";
+        else if (advice.status === "ok" && changes > 0) primaryLabel = "按建议恢复";
+        else if (advice.status === "ok") primaryLabel = "按原样恢复";
+        else primaryLabel = "照原样恢复";
+      }
+      var stamp = null;
+      if (phase === "done") stamp = mode === "backup" ? "已备份" : "已恢复";
+      else if (phase === "cancelled") stamp = "已取消";
+      var eyebrow = mode === "backup" ? "备份 · 给你的建议" : "恢复 · 给你的建议";
+      var headline = advice.headline;
+      var sub = advice.sub;
+      if (phase === "cancelled") {
+        headline = "好，这次先不动。";
+        sub = "没有上传，也没有改动任何东西。";
+      } else if (phase === "done" && props.resultText) {
+        sub = props.resultText;
+      }
+      var groups = ["switch", "skip", "keep", "note"].map(function (key) {
+        return { key: key, rows: items.filter(function (it) {
+          if (key === "keep") return it.action === "keep" && it.host !== true;
+          return it.action === key;
+        }) };
+      }).filter(function (g) { return g.rows.length > 0; });
+      if (hostCount > 0) {
+        groups.splice(Math.min(2, groups.length), 0, {
+          key: "host", rows: items.filter(function (it) { return it.action === "keep" && it.host === true; }),
+        });
+      }
+      var labels = GMP_GROUPS[mode];
+      var footnote = mode === "backup"
+        ? "只改备份里记的版本。这台电脑上已经装好的插件，一个都不会动。"
+        : "恢复只写配置并补装缺失依赖，不会先给已装插件做快照；只有配置文件写到一半失败、或依赖全部装不上且一个都没装成时，才回滚这次写入的文件。";
+
+      // 模态浮窗：打开时锁住背景滚动、把焦点移进窗口；Esc 等于取消/收起，
+      // 工作期间不能关；Tab 在窗口里的按钮之间循环。卸载时把焦点还给打开它的按钮。
+      React.useEffect(function () {
+        // 打开时按钮会先变禁用（查询建议要一点时间），浏览器会因此把焦点移走；
+        // 所以优先用点击那一刻记下的按钮，卸载时焦点才还得回去。
+        var opener = props.opener || document.activeElement;
+        var previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        if (dialogRef.current) dialogRef.current.focus({ preventScroll: true });
+        return function () {
+          document.body.style.overflow = previousOverflow;
+          if (opener && typeof opener.focus === "function") {
+            try { opener.focus({ preventScroll: true }); } catch (e) {}
+          }
+        };
+      }, []);
+      React.useEffect(function () {
+        function onKeyDown(e) {
+          if (e.key === "Escape") {
+            e.preventDefault();
+            e.stopPropagation();
+            // 进行中不能关窗，Esc 也被窗口吃掉，别让它顺带关掉宿主设置页。
+            if (phase === "working") return;
+            if (phase === "suggest") props.onCancel();
+            else props.onDismiss();
+            return;
+          }
+          if (e.key !== "Tab" || !dialogRef.current) return;
+          var focusable = dialogRef.current.querySelectorAll(
+            "button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex=\"-1\"])",
+          );
+          if (!focusable.length) {
+            e.preventDefault();
+            dialogRef.current.focus({ preventScroll: true });
+            return;
+          }
+          var first = focusable[0];
+          var last = focusable[focusable.length - 1];
+          var active = document.activeElement;
+          if (e.shiftKey) {
+            if (active === first || !dialogRef.current.contains(active)) {
+              e.preventDefault();
+              last.focus();
+            }
+          } else if (active === last || active === dialogRef.current || !dialogRef.current.contains(active)) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+        document.addEventListener("keydown", onKeyDown, true);
+        return function () {
+          document.removeEventListener("keydown", onKeyDown, true);
+        };
+      });
+      function onBackdropDown(e) {
+        if (e.target !== e.currentTarget || phase === "working") return;
+        if (phase === "suggest") props.onCancel();
+        else props.onDismiss();
+      }
+
+      var actions;
+      if (phase === "done") {
+        actions = React.createElement("div", { className: "gmp-actions" },
+          React.createElement("button", { type: "button", className: "gmp-linkbtn", onClick: props.onDismiss }, mode === "restore" ? "知道了" : "收起这张卡片"));
+      } else if (phase === "cancelled") {
+        actions = React.createElement("div", { className: "gmp-actions" },
+          React.createElement("button", { type: "button", className: "gmp-btn gmp-btn-primary", onClick: props.onReplan }, "重新看看"),
+          React.createElement("button", { type: "button", className: "gmp-btn gmp-btn-ghost", onClick: props.onDismiss }, "收起"));
+      } else {
+        actions = React.createElement("div", { className: "gmp-actions" },
+          React.createElement("button", {
+            type: "button", className: "gmp-btn gmp-btn-primary", disabled: isWorking, onClick: props.onAccept,
+          },
+            isWorking ? React.createElement("span", { className: "gmp-spinner" }) : null,
+            isWorking ? primaryLabel : (props.busy ? "请稍候…" : primaryLabel)),
+          isWorking ? null : React.createElement("button", { type: "button", className: "gmp-btn gmp-btn-ghost", onClick: props.onCancel }, "取消"));
+      }
+
+      var details = null;
+      if (open && total > 0) {
+        details = React.createElement("div", { className: "gmp-details" },
+          React.createElement("div", { className: "gmp-details-in" },
+            groups.map(function (g) {
+              var meta = labels[g.key];
+              return React.createElement("div", { key: g.key, className: "gmp-group gmp-tone-" + GMP_TONE[g.key] },
+                React.createElement("div", { className: "gmp-group-head" },
+                  React.createElement("span", { className: "gmp-dot" }),
+                  React.createElement("span", { className: "gmp-group-title" }, meta[0]),
+                  React.createElement("span", { className: "gmp-group-count" }, g.rows.length + " 个")),
+                React.createElement("div", { className: "gmp-group-desc" }, meta[1]),
+                g.rows.map(function (it) {
+                  var vers;
+                  if (it.action === "switch") {
+                    vers = [
+                      React.createElement("span", { key: "o", className: "gmp-ver gmp-ver-old" }, it.from),
+                      React.createElement("span", { key: "a", className: "gmp-ver-arrow" }, "→"),
+                      React.createElement("span", { key: "n", className: "gmp-ver gmp-ver-new" }, it.to),
+                    ];
+                  } else if (it.action === "keep") {
+                    vers = [React.createElement("span", { key: "s", className: "gmp-ver gmp-ver-same" }, it.from)];
+                  } else if (it.action === "skip") {
+                    vers = [
+                      React.createElement("span", { key: "o", className: "gmp-ver gmp-ver-old" }, it.from),
+                      React.createElement("span", { key: "b", className: "gmp-badge" }, mode === "backup" ? "不带" : "先跳过"),
+                    ];
+                  } else {
+                    vers = [
+                      React.createElement("span", { key: "w", className: "gmp-ver gmp-ver-warn" }, it.from),
+                      React.createElement("span", { key: "b", className: "gmp-badge" }, it.title),
+                    ];
+                  }
+                  return React.createElement("div", { key: it.name, className: "gmp-row" },
+                    React.createElement("div", { className: "gmp-row-name" }, it.name),
+                    React.createElement("div", { className: "gmp-vers" }, vers),
+                    React.createElement("p", { className: "gmp-row-note" }, it.reason));
+                }));
+            }),
+            React.createElement("p", { className: "gmp-foot" }, footnote)));
+      }
+
+      return React.createElement("div", { className: "gmp-advisor-backdrop", onMouseDown: onBackdropDown },
+        React.createElement("div", {
+          ref: dialogRef, tabIndex: -1, role: "dialog", "aria-modal": "true",
+          "aria-labelledby": "gmp-advisor-title", "aria-describedby": "gmp-advisor-sub",
+          "aria-busy": isWorking ? "true" : undefined,
+          className: "gmp-card" + (stamp ? " has-stamp" : ""), "data-mode": mode, "data-phase": phase,
+        },
+          React.createElement("div", { className: "gmp-card-lead" },
+            React.createElement("div", { className: "gmp-eyebrow" }, React.createElement("i"), eyebrow),
+            React.createElement("div", { className: "gmp-h", id: "gmp-advisor-title", role: "heading", "aria-level": 3 }, highlightNums(headline)),
+            React.createElement("p", { className: "gmp-sub", id: "gmp-advisor-sub" }, highlightNums(sub)),
+            actions),
+          stamp ? React.createElement("div", { className: "gmp-stamp" + (phase === "cancelled" ? " muted" : ""), "aria-hidden": "true" }, stamp) : null,
+          total > 0 ? React.createElement("button", {
+            type: "button", className: "gmp-more", "aria-expanded": open ? "true" : "false",
+            onClick: function () { setOpen(!open); },
+          },
+            React.createElement("span", { className: "gmp-plus" }, "+"),
+            React.createElement("span", null, open ? "收起，不看了" : "展开看看这 " + total + " 个插件"),
+            React.createElement("span", { className: "gmp-hint" }, open ? "" : "逐个看版本")) : null,
+          details));
+    }
+
     // 备份内容展示弹窗。主要 = 决定装哪些插件、怎么加载；备份插件列表 = 这些
     // 插件各自的名字与版本约束（恢复时就按它装）；次要只在真有其他配置时出现。
     function PreviewDialog(props) {
@@ -261,12 +622,12 @@ window.__ModuleLoader__.load({
             },
             React.createElement(
               "span",
-              { style: { fontSize: 12, fontWeight: 600, color: "#1f2328" } },
+              { style: { fontSize: 12, fontWeight: 600, color: "var(--gmp-ink)" } },
               title,
             ),
             React.createElement(
               "span",
-              { style: { fontSize: 11, color: "#8b93a1" } },
+              { style: { fontSize: 11, color: "var(--gmp-ink-3)" } },
               summary || "共 " + items.length + " 项",
             ),
           ),
@@ -276,7 +637,7 @@ window.__ModuleLoader__.load({
                 {
                   style: {
                     fontSize: 11,
-                    color: "#8b93a1",
+                    color: "var(--gmp-ink-3)",
                     marginBottom: 6,
                     lineHeight: 1.6,
                   },
@@ -287,7 +648,7 @@ window.__ModuleLoader__.load({
           items.length === 0
             ? React.createElement(
                 "div",
-                { style: { fontSize: 11, color: "#b0b7c3" } },
+                { style: { fontSize: 11, color: "var(--gmp-ink-3)" } },
                 "（无）",
               )
             : items.map(function (r) {
@@ -300,7 +661,7 @@ window.__ModuleLoader__.load({
                       gap: 8,
                       alignItems: "baseline",
                       padding: "3px 0",
-                      borderBottom: "1px dashed #f1f3f5",
+                      borderBottom: "1px dashed var(--gmp-line)",
                     },
                   },
                   React.createElement(
@@ -309,7 +670,7 @@ window.__ModuleLoader__.load({
                       style: {
                         flex: 1,
                         fontSize: 11,
-                        color: "#1f2328",
+                        color: "var(--gmp-ink)",
                         wordBreak: "break-all",
                         fontFamily:
                           "ui-monospace, SFMono-Regular, Menlo, monospace",
@@ -322,7 +683,7 @@ window.__ModuleLoader__.load({
                     {
                       style: {
                         fontSize: 11,
-                        color: "#6b7280",
+                        color: "var(--gmp-ink-2)",
                         whiteSpace: "nowrap",
                         fontVariantNumeric: "tabular-nums",
                       },
@@ -372,7 +733,7 @@ window.__ModuleLoader__.load({
               maxHeight: "78vh",
               display: "flex",
               flexDirection: "column",
-              background: "#fff",
+              background: "var(--gmp-card)",
               borderRadius: 10,
               boxShadow: "0 20px 50px rgba(15,23,42,0.28)",
               overflow: "hidden",
@@ -383,7 +744,7 @@ window.__ModuleLoader__.load({
             {
               style: {
                 padding: "12px 16px",
-                borderBottom: "1px solid #eef0f3",
+                borderBottom: "1px solid var(--gmp-line)",
                 display: "flex",
                 alignItems: "center",
                 gap: 8,
@@ -391,12 +752,12 @@ window.__ModuleLoader__.load({
             },
             React.createElement(
               "div",
-              { style: { flex: 1, fontSize: 13, fontWeight: 600, color: "#1f2328" } },
+              { style: { flex: 1, fontSize: 13, fontWeight: 600, color: "var(--gmp-ink)" } },
               "备份内容展示",
             ),
             React.createElement(
               "div",
-              { style: { fontSize: 11, color: "#8b93a1" } },
+              { style: { fontSize: 11, color: "var(--gmp-ink-3)" } },
               "profile「" + p.profileName + "」",
             ),
             React.createElement(
@@ -409,7 +770,7 @@ window.__ModuleLoader__.load({
                   border: "none",
                   background: "transparent",
                   fontSize: 14,
-                  color: "#8b93a1",
+                  color: "var(--gmp-ink-3)",
                   cursor: "pointer",
                   padding: "0 2px",
                   lineHeight: 1,
@@ -450,7 +811,7 @@ window.__ModuleLoader__.load({
             {
               style: {
                 padding: "10px 16px",
-                borderTop: "1px solid #eef0f3",
+                borderTop: "1px solid var(--gmp-line)",
                 display: "flex",
                 alignItems: "center",
                 gap: 8,
@@ -458,7 +819,7 @@ window.__ModuleLoader__.load({
             },
             React.createElement(
               "div",
-              { style: { flex: 1, fontSize: 11, color: "#8b93a1" } },
+              { style: { flex: 1, fontSize: 11, color: "var(--gmp-ink-3)" } },
               "共 " +
                 rows.length +
                 " 个文件 · 合计 " +
@@ -478,7 +839,7 @@ window.__ModuleLoader__.load({
     // 所以这里只读 status，不自己跑状态机。
     // 完成后收敛成一行汇总，「查看详情」才展开阶段明细与日志。
     var STAGE_ICON = { ok: "✓", fail: "✕", running: "●", pending: "○" };
-    var STAGE_COLOR = { ok: "#15803d", fail: "#dc2626", running: "#2563eb", pending: "#c3c9d4" };
+    var STAGE_COLOR = { ok: "var(--gmp-moss)", fail: "var(--gmp-accent)", running: "var(--gmp-accent)", pending: "var(--gmp-ink-3)" };
     var BAR_KEYFRAMES =
       "@keyframes gba-indeterminate{0%{transform:translateX(-120%)}100%{transform:translateX(320%)}}";
 
@@ -520,7 +881,7 @@ window.__ModuleLoader__.load({
           : running
             ? "正在" + running.label
             : "正在恢复";
-      var tone = failed ? "#dc2626" : done ? "#15803d" : "#2563eb";
+      var tone = failed ? "var(--gmp-accent)" : done ? "var(--gmp-moss)" : "var(--gmp-accent)";
       var counters = p.counters || null;
       var ratio = stageRatio(stages);
       var logLines = Array.isArray(p.lines) ? p.lines : [];
@@ -579,7 +940,7 @@ window.__ModuleLoader__.load({
           ),
           React.createElement(
             "span",
-            { style: { color: st.status === "pending" ? "#9aa2ae" : "#1f2328" } },
+            { style: { color: st.status === "pending" ? "var(--gmp-ink-3)" : "var(--gmp-ink)" } },
             st.label,
           ),
           React.createElement(
@@ -587,7 +948,7 @@ window.__ModuleLoader__.load({
             {
               style: {
                 flex: 1,
-                color: st.status === "fail" ? "#dc2626" : "#8b93a1",
+                color: st.status === "fail" ? "var(--gmp-accent)" : "var(--gmp-ink-3)",
                 fontSize: 11,
                 textAlign: "right",
                 overflow: "hidden",
@@ -602,7 +963,7 @@ window.__ModuleLoader__.load({
                 "span",
                 {
                   style: {
-                    color: "#b4bac4",
+                    color: "var(--gmp-ink-3)",
                     fontSize: 11,
                     width: 52,
                     textAlign: "right",
@@ -620,9 +981,9 @@ window.__ModuleLoader__.load({
           style: {
             margin: "8px 0",
             padding: "10px 12px",
-            border: "1px solid " + (failed ? "#fecaca" : "#e5e7eb"),
+            border: "1px solid " + (failed ? "var(--gmp-line-strong)" : "var(--gmp-line-strong)"),
             borderRadius: 8,
-            background: failed ? "#fff5f5" : "#fbfcfd",
+            background: failed ? "var(--gmp-tint)" : "var(--gmp-card)",
             fontSize: 12,
           },
         },
@@ -635,12 +996,12 @@ window.__ModuleLoader__.load({
           }),
           React.createElement(
             "span",
-            { style: { fontWeight: 600, color: "#1f2328", fontSize: 13 } },
+            { style: { fontWeight: 600, color: "var(--gmp-ink)", fontSize: 13 } },
             headline,
           ),
           React.createElement(
             "span",
-            { style: { flex: 1, textAlign: "right", color: "#8b93a1", fontSize: 11 } },
+            { style: { flex: 1, textAlign: "right", color: "var(--gmp-ink-3)", fontSize: 11 } },
             (finished ? "用时 " : "已用 ") + fmtDuration(elapsed),
           ),
           finished
@@ -652,7 +1013,7 @@ window.__ModuleLoader__.load({
                   style: {
                     border: "none",
                     background: "transparent",
-                    color: "#2563eb",
+                    color: "var(--gmp-accent)",
                     fontSize: 11,
                     cursor: "pointer",
                     padding: 0,
@@ -670,7 +1031,7 @@ window.__ModuleLoader__.load({
               margin: "8px 0 6px",
               height: 4,
               borderRadius: 2,
-              background: "#eef0f3",
+              background: "var(--gmp-line)",
               overflow: "hidden",
             },
           },
@@ -679,7 +1040,7 @@ window.__ModuleLoader__.load({
         !finished && counters
           ? React.createElement(
               "div",
-              { style: { color: "#6b7280", fontSize: 11, marginBottom: 4 } },
+              { style: { color: "var(--gmp-ink-2)", fontSize: 11, marginBottom: 4 } },
               "已解析 " +
                 counters.resolved +
                 " 个包（新增 " +
@@ -692,7 +1053,7 @@ window.__ModuleLoader__.load({
               "div",
               {
                 style: {
-                  color: failed ? "#b91c1c" : "#4b5563",
+                  color: failed ? "var(--gmp-accent)" : "var(--gmp-ink-2)",
                   lineHeight: 1.6,
                   wordBreak: "break-word",
                 },
@@ -715,14 +1076,14 @@ window.__ModuleLoader__.load({
                       style: {
                         marginTop: 8,
                         padding: "6px 8px",
-                        background: "#fff",
-                        border: "1px solid #eef0f3",
+                        background: "var(--gmp-card)",
+                        border: "1px solid var(--gmp-line)",
                         borderRadius: 6,
                         maxHeight: 150,
                         overflowY: "auto",
                         fontFamily: "monospace",
                         fontSize: 11,
-                        color: "#4b5563",
+                        color: "var(--gmp-ink-2)",
                         lineHeight: 1.7,
                       },
                     },
@@ -738,7 +1099,7 @@ window.__ModuleLoader__.load({
                     React.createElement(
                       "div",
                       {
-                        style: { marginTop: 8, marginBottom: 2, color: "#9aa2ae", fontSize: 11 },
+                        style: { marginTop: 8, marginBottom: 2, color: "var(--gmp-ink-3)", fontSize: 11 },
                       },
                       "pnpm 输出",
                     ),
@@ -747,14 +1108,14 @@ window.__ModuleLoader__.load({
                       {
                         style: {
                           padding: "6px 8px",
-                          background: "#fff",
-                          border: "1px solid #f3d6d6",
+                          background: "var(--gmp-card)",
+                          border: "1px solid var(--gmp-line-strong)",
                           borderRadius: 6,
                           maxHeight: 130,
                           overflowY: "auto",
                           fontFamily: "monospace",
                           fontSize: 11,
-                          color: "#b91c1c",
+                          color: "var(--gmp-accent)",
                           whiteSpace: "pre-wrap",
                           lineHeight: 1.6,
                         },
@@ -795,7 +1156,7 @@ window.__ModuleLoader__.load({
             },
             style: {
               width: "min(460px, 100%)",
-              background: "#fff",
+              background: "var(--gmp-card)",
               borderRadius: 10,
               boxShadow: "0 20px 50px rgba(15,23,42,0.28)",
               overflow: "hidden",
@@ -806,7 +1167,7 @@ window.__ModuleLoader__.load({
             {
               style: {
                 padding: "12px 16px",
-                borderBottom: "1px solid #eef0f3",
+                borderBottom: "1px solid var(--gmp-line)",
                 display: "flex",
                 alignItems: "center",
                 gap: 8,
@@ -814,7 +1175,7 @@ window.__ModuleLoader__.load({
             },
             React.createElement(
               "div",
-              { style: { flex: 1, fontSize: 13, fontWeight: 600, color: "#1f2328" } },
+              { style: { flex: 1, fontSize: 13, fontWeight: 600, color: "var(--gmp-ink)" } },
               "恢复完成",
             ),
             React.createElement(
@@ -827,7 +1188,7 @@ window.__ModuleLoader__.load({
                   border: "none",
                   background: "transparent",
                   fontSize: 14,
-                  color: "#8b93a1",
+                  color: "var(--gmp-ink-3)",
                   cursor: "pointer",
                   padding: "0 2px",
                   lineHeight: 1,
@@ -841,7 +1202,7 @@ window.__ModuleLoader__.load({
             { style: { padding: "14px 16px" } },
             React.createElement(
               "div",
-              { style: { fontSize: 13, color: "#1f2328", lineHeight: 1.7 } },
+              { style: { fontSize: 13, color: "var(--gmp-ink)", lineHeight: 1.7 } },
               "已恢复 " +
                 (summary.files || 0) +
                 " 个文件到 profile「" +
@@ -857,11 +1218,11 @@ window.__ModuleLoader__.load({
                 style: {
                   marginTop: 12,
                   padding: "10px 12px",
-                  background: "#fff8e6",
-                  border: "1px solid #f5e0a3",
+                  background: "var(--gmp-tint-warn)",
+                  border: "1px solid var(--gmp-line-strong)",
                   borderRadius: 8,
                   fontSize: 12,
-                  color: "#8a6100",
+                  color: "var(--gmp-amber)",
                   lineHeight: 1.7,
                 },
               },
@@ -879,11 +1240,11 @@ window.__ModuleLoader__.load({
                     style: {
                       marginTop: 10,
                       padding: "8px 10px",
-                      background: "#fbfcfd",
-                      border: "1px solid #eef0f3",
+                      background: "var(--gmp-card)",
+                      border: "1px solid var(--gmp-line)",
                       borderRadius: 6,
                       fontSize: 11,
-                      color: "#6b7280",
+                      color: "var(--gmp-ink-2)",
                       lineHeight: 1.7,
                       maxHeight: 120,
                       overflowY: "auto",
@@ -899,7 +1260,7 @@ window.__ModuleLoader__.load({
             {
               style: {
                 padding: "10px 16px",
-                borderTop: "1px solid #eef0f3",
+                borderTop: "1px solid var(--gmp-line)",
                 display: "flex",
                 justifyContent: "flex-end",
                 gap: 8,
@@ -943,6 +1304,8 @@ window.__ModuleLoader__.load({
         baseline: null,
         // host 报告的下次定时备份预计时间（epoch ms），关闭时为 null
         nextRunAt: null,
+        // 版本建议卡片：{ mode:"backup"|"restore", phase:"suggest"|"working"|"done"|"cancelled", advice, gist, resultText }
+        advisor: null,
       });
       function setState(patch) {
         state[1](function (s) {
@@ -955,6 +1318,8 @@ window.__ModuleLoader__.load({
       var pollTimer = React.useRef(null);
       // 已处理过的进度序号：seq 没变就跳过 setState，否则每 300ms 白重渲染一次
       var pollSeq = React.useRef(-1);
+      // 打开建议浮窗的按钮：浮窗卸载时把焦点还给它
+      var advisorOpener = React.useRef(null);
 
       function stopPolling() {
         if (pollTimer.current) {
@@ -1208,57 +1573,114 @@ window.__ModuleLoader__.load({
           });
       }
 
+      // 先问一问：这台 DSH 上，哪些插件能原样带走、哪些该换版本或先不带。
+      // 只读：不上传、不改本机任何东西。拿到建议后由用户决定接受或取消。
+      function requestPlan(mode, gistValue) {
+        // 按钮马上会因 busy 变禁用并丢焦点，先把点击时的它记下来
+        advisorOpener.current = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+        setState({ busy: true });
+        var extra = mode === "backup" ? {} : { gist: gistValue };
+        rpc(mode === "backup" ? "planBackup" : "planRestore", extra)
+          .then(function (r) {
+            setState({ busy: false });
+            if (r && r.ok && r.advice) {
+              setState({
+                advisor: { mode: mode, phase: "suggest", advice: r.advice, planId: r.planId || null, gist: gistValue, resultText: "" },
+              });
+            } else {
+              showMessage(r && r.error ? r : { ok: false, error: "没能拿到版本建议，请稍后再试" });
+            }
+          })
+          .catch(function (e) {
+            setState({ busy: false });
+            showMessage({ ok: false, error: String((e && e.message) || e) });
+          });
+      }
+
+      // 点「立即备份」只出建议卡；真正上传发生在用户点主按钮之后。
       function backup() {
         // Pass the current field value: empty really means "create a fresh gist",
         // instead of silently reusing the last-saved gistId on disk.
-        var gistField = state[0].gistId;
-        setState({ busy: true });
-        rpc("backupNow", { gist: gistField })
+        requestPlan("backup", state[0].gistId);
+      }
+
+      function acceptAdvisor() {
+        var a = state[0].advisor;
+        if (!a || a.phase !== "suggest") return;
+        if (a.mode === "backup") startBackup(a);
+        else startRestore(a);
+      }
+
+      function cancelAdvisor() {
+        var a = state[0].advisor;
+        if (!a || a.phase !== "suggest") return;
+        setState({ advisor: Object.assign({}, a, { phase: "cancelled" }) });
+      }
+
+      function dismissAdvisor() {
+        var a = state[0].advisor;
+        // 恢复成功的结论已经盖在弹窗里了，关窗时连同底下那份重启提示一起清掉，
+        // 不再让用户连点两次「知道了」。
+        if (a && a.mode === "restore" && a.phase === "done") {
+          setState({ advisor: null, restartNote: null });
+        } else {
+          setState({ advisor: null });
+        }
+      }
+
+      function replanAdvisor() {
+        var a = state[0].advisor;
+        if (a) requestPlan(a.mode, a.gist);
+      }
+
+      function startBackup(a) {
+        // Only an answered advisor (ok / partially offline) may adjust the backup
+        // copy. When the host version is unknown nothing is changed.
+        var compat = a.advice.status === "ok" || a.advice.status === "offline";
+        setState({ busy: true, advisor: Object.assign({}, a, { phase: "working" }) });
+        rpc("backupNow", { gist: a.gist, compat: compat, planId: a.planId || undefined })
           .then(function (r) {
             if (r.ok) {
+              var done = Object.assign({}, a, {
+                phase: "done",
+                resultText:
+                  "已上传 " + fmtBytes(r.bytes) + (r.isNew ? "，新建了 Gist。" : "。") +
+                  "这台电脑上已经装好的插件，一个都没动。",
+              });
+              setState({
+                busy: false,
+                gistId: r.gistId,
+                advisor: done,
+                baseline: Object.assign({}, state[0].baseline, { gistId: r.gistId }),
+              });
               // Records now live in the host's storage domain — refetch rather than
               // constructing the row client-side.
               rpc("listUploads")
                 .then(function (u) {
-                  // host 端 doBackup 已把新 gistId 落盘 → baseline 同步，红点消失
-                  setState({
-                    busy: false,
-                    gistId: r.gistId,
-                    uploads: (u && u.uploads) || [],
-                    baseline: Object.assign({}, state[0].baseline, {
-                      gistId: r.gistId,
-                    }),
-                  });
+                  if (u && Array.isArray(u.uploads)) setState({ uploads: u.uploads });
                 })
-                .catch(function () {
-                  setState({
-                    busy: false,
-                    gistId: r.gistId,
-                    baseline: Object.assign({}, state[0].baseline, {
-                      gistId: r.gistId,
-                    }),
-                  });
-                });
-              // The host appends a note when machine-local deps were excluded from
-              // the backup (they would be unusable on the other machines reading
-              // this gist). Surface it: a plugin silently missing on the peer's
-              // machine looks like data loss, and this toast is the only place the
-              // reason is ever shown.
+                .catch(function () {});
               showMessage({
                 ok: true,
                 message:
-                  "备份成功 " +
-                  fmtBytes(r.bytes) +
+                  "备份成功 " + fmtBytes(r.bytes) +
                   (r.isNew ? "（已新建 Gist）" : "") +
                   (r.message || ""),
               });
+            } else if (r && r.code === "plan_stale") {
+              // 用户看到的建议已经过期（插件清单或 DSH 版本变了）：不执行旧建议，
+              // 立刻按现在的情况重新核对，让用户再看一眼新结论。
+              setState({ busy: false, advisor: null });
+              showMessage({ ok: true, message: "情况有变化，已经按现在的插件重新核对，请再看一眼。" });
+              requestPlan(a.mode, a.gist);
             } else {
-              setState({ busy: false });
+              setState({ busy: false, advisor: Object.assign({}, a, { phase: "suggest" }) });
               showMessage(r);
             }
           })
           .catch(function (e) {
-            setState({ busy: false, message: { ok: false, text: String(e) } });
+            setState({ busy: false, advisor: Object.assign({}, a, { phase: "suggest" }) });
+            showMessage({ ok: false, error: String((e && e.message) || e) });
           });
       }
 
@@ -1275,12 +1697,15 @@ window.__ModuleLoader__.load({
       }
 
       function restore(gistValue) {
-        if (
-          !window.confirm(
-            "恢复会合并 package.json（不删除现有插件）并覆盖其他配置文件。确定继续吗？",
-          )
-        )
-          return;
+        // 点「恢复」先拿建议，不再用浏览器确认框。真正写文件在用户点卡片主按钮之后。
+        requestPlan("restore", gistValue);
+      }
+
+      function startRestore(a) {
+        var gistValue = a.gist;
+        // Only an answered advisor (status ok) may change versions or skip plugins.
+        // Offline / unknown host restores the backup exactly as written.
+        var compat = a.advice.status === "ok";
         // 先摆一帧占位状态：host 的第一份快照要等 RPC 进去才有，否则这
         // 300ms 里卡片是空的。
         pollSeq.current = -2;
@@ -1289,6 +1714,7 @@ window.__ModuleLoader__.load({
           progressOpen: false,
           restartNote: null,
           tickAt: Date.now(),
+          advisor: Object.assign({}, a, { phase: "working" }),
           progress: {
             active: true,
             done: false,
@@ -1301,7 +1727,7 @@ window.__ModuleLoader__.load({
           },
         });
         startPolling();
-        rpc("restore", { gist: gistValue })
+        rpc("restore", { gist: gistValue, compat: compat, planId: a.planId || undefined })
           .then(function (r) {
             stopPolling();
             var p = r && r.progress ? r.progress : null;
@@ -1311,16 +1737,32 @@ window.__ModuleLoader__.load({
             // host 是旧版本（回包没有 progress）时别把占位帧留在屏幕上，否则
             // 卡片会永远停在「正在读取备份」
             else if (!r || !r.ok) patch.progress = null;
-            // 成功不再弹 toast：重启提示弹窗已经把结论说全了，重复两遍更吵
-            if (r && r.ok && p && p.summary && p.summary.ok === true) {
-              patch.restartNote = { summary: p.summary };
+            if (r && r.ok) {
+              patch.advisor = Object.assign({}, a, {
+                phase: "done",
+                resultText: "已恢复 " + (typeof r.restored === "number" ? r.restored : 0) + " 个文件，重启 DSH 后生效。",
+              });
+              // 成功不再弹 toast：重启提示弹窗已经把结论说全了，重复两遍更吵
+              if (p && p.summary && p.summary.ok === true) patch.restartNote = { summary: p.summary };
+            } else if (r && r.code === "plan_stale") {
+              // 备份内容或宿主版本在确认前变了：不恢复、不写入，重新核对后再让用户决定。
+              patch.progress = null;
+              patch.advisor = null;
+              patch.restartNote = null;
+              setState(patch);
+              showMessage({ ok: true, message: "备份或 DSH 版本有变化，已经重新核对，请再看一眼建议。" });
+              requestPlan(a.mode, a.gist);
+              return;
+            } else {
+              // 失败时把卡片放回可决定的状态，让用户能重新看建议或取消
+              patch.advisor = Object.assign({}, a, { phase: "suggest" });
             }
             setState(patch);
             if (!r || !r.ok) showMessage(r || { ok: false, error: "恢复失败" });
           })
           .catch(function (e) {
             stopPolling();
-            setState({ busy: false });
+            setState({ busy: false, advisor: Object.assign({}, a, { phase: "suggest" }) });
             showMessage({ ok: false, error: String((e && e.message) || e) });
           });
       }
@@ -1329,7 +1771,7 @@ window.__ModuleLoader__.load({
       if (!s.loaded)
         return React.createElement(
           "div",
-          { style: { padding: 16, fontSize: 13, color: "#8b93a1" } },
+          { style: { padding: 16, fontSize: 13, color: "var(--gmp-ink-3)" } },
           "加载中…",
         );
 
@@ -1360,33 +1802,33 @@ window.__ModuleLoader__.load({
       };
       if (msg && msg.ok)
         toastStyle = Object.assign({}, toastStyle, {
-          background: "#f0f9f2",
-          color: "#1a7f37",
-          borderColor: "#b7e4c7",
+          background: "var(--gmp-tint-moss)",
+          color: "var(--gmp-moss)",
+          borderColor: "var(--gmp-line-strong)",
         });
       else if (msg)
         toastStyle = Object.assign({}, toastStyle, {
-          background: "#fdf1f0",
-          color: "#c0392b",
-          borderColor: "#f5c6c2",
+          background: "var(--gmp-tint)",
+          color: "var(--gmp-accent)",
+          borderColor: "var(--gmp-line-strong)",
         });
 
       return React.createElement(
         "div",
-        { style: { padding: "4px 4px 16px", maxWidth: 640 } },
+        { className: "gmp-root", style: { padding: "14px 20px 20px", maxWidth: 640 } },
         // toast 滑入动画（仅本组件使用）
         React.createElement(
           "style",
           null,
-          "@keyframes dsh-gist-toast-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}",
+          GMP_CSS + "\n@keyframes dsh-gist-toast-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}",
         ),
         React.createElement(
           "h2",
           {
             style: {
               margin: "0 0 4px",
-              fontSize: 16,
-              fontWeight: 500,
+              fontSize: 19,
+              fontWeight: 700,
               display: "flex",
               alignItems: "center",
               gap: 8,
@@ -1401,8 +1843,8 @@ window.__ModuleLoader__.load({
                   style: {
                     fontSize: 11,
                     fontWeight: 400,
-                    color: "#8b93a1",
-                    background: "#f0f1f3",
+                    color: "var(--gmp-ink-3)",
+                    background: "var(--gmp-chip)",
                     borderRadius: 10,
                     padding: "1px 8px",
                     lineHeight: "16px",
@@ -1414,7 +1856,7 @@ window.__ModuleLoader__.load({
         ),
         React.createElement(
           "p",
-          { style: { margin: "0 0 8px", fontSize: 12, color: "#8b93a1" } },
+          { style: { margin: "0 0 8px", fontSize: 12, color: "var(--gmp-ink-3)" } },
           "备份当前 profile「" +
             s.activeProfile +
             "」的配置到私有 Gist，格式与插件市场（dshmarket）完全兼容、可互相恢复。",
@@ -1432,7 +1874,7 @@ window.__ModuleLoader__.load({
               style: {
                 display: "block",
                 fontSize: 12,
-                color: "#6b7280",
+                color: "var(--gmp-ink-2)",
                 marginBottom: 4,
               },
             },
@@ -1453,10 +1895,10 @@ window.__ModuleLoader__.load({
                 boxSizing: "border-box",
                 padding: "7px 10px",
                 fontSize: 13,
-                border: "1px solid #e5e7eb",
+                border: "1px solid var(--gmp-line-strong)",
                 borderRadius: 6,
-                background: "#fff",
-                color: "#1f2328",
+                background: "var(--gmp-card)",
+                color: "var(--gmp-ink)",
               },
             }),
           ),
@@ -1465,7 +1907,7 @@ window.__ModuleLoader__.load({
             {
               style: {
                 fontSize: 11,
-                color: "#8b93a1",
+                color: "var(--gmp-ink-3)",
                 marginTop: 3,
                 lineHeight: 1.6,
               },
@@ -1482,7 +1924,7 @@ window.__ModuleLoader__.load({
                       href: "https://github.com/settings/tokens",
                       target: "_blank",
                       rel: "noreferrer",
-                      style: { color: "#4f6ef7", textDecoration: "none" },
+                      style: { color: "var(--gmp-accent)", textDecoration: "none" },
                     },
                     "前往 GitHub 创建",
                   ),
@@ -1515,9 +1957,9 @@ window.__ModuleLoader__.load({
           React.createElement(
             "span",
             {
-              style: { flex: 1, fontSize: 11, color: "#8b93a1", lineHeight: 1.6 },
+              style: { flex: 1, fontSize: 11, color: "var(--gmp-ink-3)", lineHeight: 1.6 },
             },
-            "备份 profile 里的配置文件，不含 node_modules、pnpm-lock.yaml、*.bak、符号链接与隐藏目录。",
+            "备份 profile 里的配置文件，不含 node_modules、pnpm-lock.yaml、*.bak、*.tmp、符号链接与隐藏目录。",
           ),
           React.createElement(
             Button,
@@ -1526,8 +1968,9 @@ window.__ModuleLoader__.load({
           ),
         ),
         // 排除清单不可配置：隐藏目录（含宿主的 .plugin-manager 安装日志）、
-        // node_modules、pnpm-lock.yaml、*.bak、符号链接都不进备份，与 dshmarket
-        // 1.70.1+ 的遍历规则一致，所以备份里没有需要用户再决定的项。
+        // node_modules、pnpm-lock.yaml、*.bak、*.tmp、符号链接都不进备份，与
+        // dshmarket 1.70.1+ 的遍历规则（含 d915bd1 的 .tmp 排除）一致，
+        // 所以备份里没有需要用户再决定的项。
 
         // ===== 执行 =====
         React.createElement(SectionTitle, { dirty: schedDirty }, "执行"),
@@ -1544,9 +1987,9 @@ window.__ModuleLoader__.load({
               {
                 style: {
                   fontSize: 11,
-                  color: "#b45309",
-                  background: "#fef3c7",
-                  border: "1px solid #fcd34d",
+                  color: "var(--gmp-amber)",
+                  background: "var(--gmp-tint-warn)",
+                  border: "1px solid var(--gmp-line-strong)",
                   borderRadius: 6,
                   padding: "6px 10px",
                   margin: "0 0 10px",
@@ -1568,7 +2011,7 @@ window.__ModuleLoader__.load({
           },
           React.createElement(
             "span",
-            { style: { fontSize: 12, color: "#6b7280" } },
+            { style: { fontSize: 12, color: "var(--gmp-ink-2)" } },
             "每隔",
           ),
           React.createElement("input", {
@@ -1582,7 +2025,7 @@ window.__ModuleLoader__.load({
               width: 80,
               padding: "7px 10px",
               fontSize: 13,
-              border: "1px solid #e5e7eb",
+              border: "1px solid var(--gmp-line-strong)",
               borderRadius: 6,
               boxSizing: "border-box",
             },
@@ -1597,9 +2040,9 @@ window.__ModuleLoader__.load({
               style: {
                 padding: "7px 10px",
                 fontSize: 13,
-                border: "1px solid #e5e7eb",
+                border: "1px solid var(--gmp-line-strong)",
                 borderRadius: 6,
-                background: "#fff",
+                background: "var(--gmp-card)",
               },
             },
             React.createElement("option", { value: "minute" }, "分钟"),
@@ -1607,7 +2050,7 @@ window.__ModuleLoader__.load({
           ),
           React.createElement(
             "span",
-            { style: { fontSize: 11, color: "#8b93a1" } },
+            { style: { fontSize: 11, color: "var(--gmp-ink-3)" } },
             "执行一次",
           ),
         ),
@@ -1624,7 +2067,7 @@ window.__ModuleLoader__.load({
               : "尚未备份";
           return React.createElement(
             "div",
-            { style: { fontSize: 11, color: "#8b93a1", margin: "0 0 10px" } },
+            { style: { fontSize: 11, color: "var(--gmp-ink-3)", margin: "0 0 10px" } },
             lastText,
             s.scheduleEnabled
               ? s.nextRunAt
@@ -1657,13 +2100,27 @@ window.__ModuleLoader__.load({
           {
             style: {
               fontSize: 11,
-              color: "#8b93a1",
+              color: "var(--gmp-ink-3)",
               margin: "6px 0 0",
               lineHeight: 1.6,
             },
           },
           "「保存设置」一次保存上方全部项：Token、Gist ID、备份内容与定时设置。",
         ),
+        // 备份建议：点「立即备份」后出现在这里，由用户决定接受或取消
+        s.advisor && s.advisor.mode === "backup"
+          ? React.createElement(AdvisorCard, {
+              advice: s.advisor.advice,
+              phase: s.advisor.phase,
+              resultText: s.advisor.resultText,
+              busy: s.busy,
+              opener: advisorOpener.current,
+              onAccept: acceptAdvisor,
+              onCancel: cancelAdvisor,
+              onDismiss: dismissAdvisor,
+              onReplan: replanAdvisor,
+            })
+          : null,
 
         // ===== 恢复 =====
         React.createElement(SectionTitle, null, "恢复"),
@@ -1686,7 +2143,7 @@ window.__ModuleLoader__.load({
               flex: 1,
               padding: "7px 10px",
               fontSize: 13,
-              border: "1px solid #e5e7eb",
+              border: "1px solid var(--gmp-line-strong)",
               borderRadius: 6,
               boxSizing: "border-box",
             },
@@ -1703,6 +2160,20 @@ window.__ModuleLoader__.load({
             "恢复",
           ),
         ),
+        // 恢复建议：点「恢复」后先给结论与两个按钮，确认后才真正写文件
+        s.advisor && s.advisor.mode === "restore"
+          ? React.createElement(AdvisorCard, {
+              advice: s.advisor.advice,
+              phase: s.advisor.phase,
+              resultText: s.advisor.resultText,
+              busy: s.busy,
+              opener: advisorOpener.current,
+              onAccept: acceptAdvisor,
+              onCancel: cancelAdvisor,
+              onDismiss: dismissAdvisor,
+              onReplan: replanAdvisor,
+            })
+          : null,
         // 恢复进度：阶段视图 + 用时；完成后收敛成一行，可展开详情
         s.progress && (s.progress.active || s.progress.done)
           ? React.createElement(RestoreProgressCard, {
@@ -1728,7 +2199,7 @@ window.__ModuleLoader__.load({
           },
           React.createElement(
             "span",
-            { style: { fontSize: 13, fontWeight: 600, color: "#4b5563" } },
+            { style: { fontSize: 13, fontWeight: 600, color: "var(--gmp-ink-2)" } },
             "上传记录",
           ),
           s.uploads && s.uploads.length > 0
@@ -1737,12 +2208,12 @@ window.__ModuleLoader__.load({
                 {
                   onClick: clearUploads,
                   style: {
-                    border: "1px solid #e5e7eb",
+                    border: "1px solid var(--gmp-line-strong)",
                     borderRadius: 6,
                     padding: "2px 10px",
                     fontSize: 12,
-                    background: "#fff",
-                    color: "#b91c1c",
+                    background: "var(--gmp-card)",
+                    color: "var(--gmp-accent)",
                     cursor: "pointer",
                   },
                 },
@@ -1755,7 +2226,7 @@ window.__ModuleLoader__.load({
               "div",
               {
                 style: {
-                  border: "1px solid #e5e7eb",
+                  border: "1px solid var(--gmp-line-strong)",
                   borderRadius: 8,
                   overflow: "hidden",
                 },
@@ -1775,9 +2246,9 @@ window.__ModuleLoader__.load({
                       gap: 8,
                       padding: "6px 12px",
                       fontSize: 11,
-                      color: "#8b93a1",
-                      background: "#f6f8fa",
-                      borderBottom: "1px solid #e5e7eb",
+                      color: "var(--gmp-ink-3)",
+                      background: "var(--gmp-bar)",
+                      borderBottom: "1px solid var(--gmp-line-strong)",
                       position: "sticky",
                       top: 0,
                       zIndex: 1,
@@ -1804,15 +2275,15 @@ window.__ModuleLoader__.load({
                     fontSize: 11,
                     lineHeight: "16px",
                     background: isFailed
-                      ? "#fef2f2"
+                      ? "var(--gmp-tint)"
                       : isNew
-                        ? "#e8f0fe"
-                        : "#f0f1f3",
+                        ? "var(--gmp-tint)"
+                        : "var(--gmp-chip)",
                     color: isFailed
-                      ? "#b91c1c"
+                      ? "var(--gmp-accent)"
                       : isNew
-                        ? "#1a56db"
-                        : "#4b5563",
+                        ? "var(--gmp-accent)"
+                        : "var(--gmp-ink-2)",
                   };
                   var badgeText = isFailed ? "失败" : isNew ? "新建" : "更新";
                   // 执行方式：定时器触发 or 手动点击；旧记录无 source 字段 → "-"
@@ -1830,16 +2301,16 @@ window.__ModuleLoader__.load({
                     lineHeight: "16px",
                     background:
                       u.source === "scheduled"
-                        ? "#e8f0fe"
+                        ? "var(--gmp-tint)"
                         : u.source === "manual"
-                          ? "#f3e8fe"
-                          : "#f0f1f3",
+                          ? "var(--gmp-tint-warn)"
+                          : "var(--gmp-chip)",
                     color:
                       u.source === "scheduled"
-                        ? "#1a56db"
+                        ? "var(--gmp-accent)"
                         : u.source === "manual"
-                          ? "#7c3aed"
-                          : "#4b5563",
+                          ? "var(--gmp-amber)"
+                          : "var(--gmp-ink-2)",
                   };
                   return React.createElement(
                     "div",
@@ -1850,7 +2321,7 @@ window.__ModuleLoader__.load({
                         gridTemplateColumns: "1fr 64px 84px 140px 56px 64px",
                         gap: 8,
                         padding: "7px 12px",
-                        borderTop: "1px solid #f0f1f3",
+                        borderTop: "1px solid var(--gmp-chip)",
                         fontSize: 12,
                         alignItems: "center",
                       },
@@ -1862,7 +2333,7 @@ window.__ModuleLoader__.load({
                         target: "_blank",
                         rel: "noreferrer",
                         style: {
-                          color: "#4f6ef7",
+                          color: "var(--gmp-accent)",
                           textDecoration: "none",
                           fontFamily: "monospace",
                           fontSize: 11,
@@ -1879,7 +2350,7 @@ window.__ModuleLoader__.load({
                       "span",
                       {
                         style: {
-                          color: "#4b5563",
+                          color: "var(--gmp-ink-2)",
                           overflow: "hidden",
                           textOverflow: "ellipsis",
                           whiteSpace: "nowrap",
@@ -1890,7 +2361,7 @@ window.__ModuleLoader__.load({
                     ),
                     React.createElement(
                       "span",
-                      { style: { color: "#8b93a1", fontSize: 11 } },
+                      { style: { color: "var(--gmp-ink-3)", fontSize: 11 } },
                       fmtTime(u.uploadedAt),
                     ),
                     React.createElement(
@@ -1900,7 +2371,7 @@ window.__ModuleLoader__.load({
                     ),
                     React.createElement(
                       "span",
-                      { style: { color: "#8b93a1", textAlign: "right" } },
+                      { style: { color: "var(--gmp-ink-3)", textAlign: "right" } },
                       isFailed ? "-" : fmtBytes(u.bytes),
                     ),
                   );
@@ -1949,8 +2420,9 @@ window.__ModuleLoader__.load({
             })
           : null,
 
-        // 恢复完成后的重启提示（同样挂在树尾）
-        s.restartNote && s.restartNote.summary
+        // 恢复完成后的重启提示（同样挂在树尾）。有建议弹窗时结论已经盖在弹窗里，
+        // 不再在底下叠第二份；没有弹窗的恢复（如刷新后接上后台任务）仍照常提示。
+        s.restartNote && s.restartNote.summary && !(s.advisor && s.advisor.mode === "restore")
           ? React.createElement(RestartDialog, {
               summary: s.restartNote.summary,
               profile: s.activeProfile,

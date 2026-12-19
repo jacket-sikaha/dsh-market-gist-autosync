@@ -53,6 +53,17 @@ export interface ParsedBackup {
     profile?: string;
     files: FileEntry[];
 }
+/** Whether a normalized backup path names `.npmrc` (at the root or any subdirectory). */
+export declare function isNpmrcPath(path: string): boolean;
+/**
+ * Gate for restores from a remote channel (Gist): returns the refusal message
+ * when the backup would write `.npmrc` into the profile, or null when it may
+ * proceed. Aligned with dshmarket's remote restore gate (21259c1): `.npmrc`
+ * decides which registry pnpm downloads from and which credentials it sends,
+ * so a tampered Gist (or a leaked token) must not be able to plant one. Only
+ * a local-folder restore is trusted with it upstream; Gist is always remote.
+ */
+export declare function remoteRestoreRefusal(backup: Pick<ParsedBackup, 'files'>): string | null;
 export interface CollectResult {
     files: FileEntry[];
     containsSecrets: boolean;

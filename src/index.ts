@@ -28,7 +28,7 @@ import {
   type GistBackupConfig,
   type UploadRecord,
 } from "./config.js";
-import { doBackup, doRestore, doTest } from "./operations.js";
+import { doBackup, doRestore, doTest, planBackupNow, planRestoreFromGist } from "./operations.js";
 import type { RestoreProgressEvent } from "./operations.js";
 import { previewProfileBackup } from "./backup.js";
 import { sendJson, sameOrigin, readJsonBody } from "./rpc.js";
@@ -49,6 +49,8 @@ export {
   largestBackupEntries,
   previewProfileBackup,
   backupFileTier,
+  isNpmrcPath,
+  remoteRestoreRefusal,
 } from "./backup.js";
 export { installRestoredDeps } from "./install.js";
 export {
@@ -68,6 +70,23 @@ export {
   findDshInstallDir,
   INBOX_BUNDLES,
 } from "./analyze.js";
+export { planRestoreFromGist, planBackupNow, pendingPlans } from "./operations.js";
+export { PlanStore, backupPlanFingerprint, restorePlanFingerprint } from "./plans.js";
+export {
+  DEFAULT_REGISTRY,
+  detectHostVersion,
+  manifestFacts,
+  hostCompatibility,
+  createNpmFetcher,
+  publishedVersions,
+  resolveSpec,
+  newestCompatible,
+  planBackup,
+  planRestore,
+  applyBackupAdvice,
+  applyRestoreAdvice,
+  PACKUMENT_NOT_FOUND,
+} from "./advisor.js";
 
 const name = "dsh-market-gist-autosync";
 
@@ -497,6 +516,8 @@ async function apply(ctx: any, rawConfig: any) {
   const runBackup = async (
     gistOverride?: string,
     source: "scheduled" | "manual" = "manual",
+    compat = false,
+    planId?: string,
   ) => {
     if (backupInFlight) {
       // A skip, not a failure: do not pollute the history with a red row.
@@ -505,7 +526,7 @@ async function apply(ctx: any, rawConfig: any) {
     backupInFlight = true;
     try {
       const cfg = readBackupConfig();
-      const r = await doBackup(cfg, apiHost, gistOverride, source);
+      const r = await doBackup(cfg, apiHost, gistOverride, source, compat, undefined, planId);
       // On success, persist the success record doBackup produced.
       if (r.ok && r.record) {
         try {
@@ -573,7 +594,9 @@ async function apply(ctx: any, rawConfig: any) {
       nextRunAt = Date.now() + ms;
       interval = setInterval(() => {
         nextRunAt = Date.now() + ms;
-        runBackup(undefined, "scheduled")
+        // Scheduled backups have no one to ask: apply the advisor silently.
+        // It only ever changes the backup copy, never the local installation.
+        runBackup(undefined, "scheduled", true)
           .then((r) => {
             if (!r.ok)
               console.error(
@@ -674,8 +697,34 @@ async function apply(ctx: any, rawConfig: any) {
             await runBackup(
               typeof body.gist === "string" ? body.gist : undefined,
               "manual",
+              body.compat === true,
+              typeof body.planId === "string" ? body.planId : undefined,
             ),
           );
+        } else if (action === "planBackup") {
+          // Read-only advice for the next backup. Nothing is uploaded and the
+          // local profile is not modified.
+          try {
+            sendJson(response, 200, await planBackupNow());
+          } catch (error) {
+            sendJson(response, 200, err("other", (error as Error).message));
+          }
+        } else if (action === "planRestore") {
+          // Read-only advice for restoring a gist. Same token/parse/validation
+          // gates as the real restore; nothing is written.
+          try {
+            sendJson(
+              response,
+              200,
+              await planRestoreFromGist(
+                readBackupConfig(),
+                apiHost,
+                typeof body.gist === "string" ? body.gist : "",
+              ),
+            );
+          } catch (error) {
+            sendJson(response, 200, err("other", (error as Error).message));
+          }
         } else if (action === "restore") {
           // Restore is a long operation (pull gist, write files, pnpm install).
           // A second concurrent restore would race the first on the same profile
@@ -699,6 +748,9 @@ async function apply(ctx: any, rawConfig: any) {
                 apiHost,
                 gistInput,
                 applyRestoreProgress,
+                body.compat === true,
+                undefined,
+                typeof body.planId === "string" ? body.planId : undefined,
               )) as Record<string, unknown>;
             } catch (error) {
               // A throw would leave `active` stuck at true, which the client
