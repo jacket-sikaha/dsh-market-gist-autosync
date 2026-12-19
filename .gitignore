@@ -10,3 +10,4 @@ docs/
 dsh-market/
 .git-msg.tmp
 decisions.tsv
+.arena/

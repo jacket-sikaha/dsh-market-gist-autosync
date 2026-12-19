@@ -130,6 +130,21 @@ export interface ManifestFacts {
 
 /** Pull the compatibility-relevant facts out of a plugin manifest. */
 export function manifestFacts(value: unknown): ManifestFacts {
+  const facts = factsOf(value)
+  // Hand callers their own copy so the memo cannot be poisoned by mutation.
+  return {
+    version: facts.version,
+    enginesDsh: facts.enginesDsh,
+    peerDependencies: { ...facts.peerDependencies },
+    dependencies: { ...facts.dependencies },
+  }
+}
+
+function factsOf(value: unknown): ManifestFacts {
+  if (isRecord(value)) {
+    const cached = factsCache.get(value)
+    if (cached !== undefined) return cached
+  }
   const root = asRecord(value)
   const engines = asRecord(root.engines)
   const dshEngines = asRecord(asRecord(root.dsh).engines)
@@ -142,13 +157,18 @@ export function manifestFacts(value: unknown): ManifestFacts {
     }
     return out
   }
-  return {
+  const facts: ManifestFacts = {
     version: typeof root.version === 'string' ? root.version : null,
     enginesDsh,
     peerDependencies: pick('peerDependencies'),
     dependencies: pick('dependencies'),
   }
+  if (isRecord(value)) factsCache.set(value, facts)
+  return facts
 }
+
+/** Facts derived from one manifest object (pure; manifests are not mutated by planning). */
+const factsCache = new WeakMap<object, ManifestFacts>()
 
 export type CompatStatus = 'compatible' | 'incompatible' | 'unknown'
 
@@ -175,28 +195,51 @@ const HOST_PACKAGE = /^@deepseek-ai\/dsh(?:-|$)/u
  * range with an implicit ceiling; for a backup/restore decision we do not.)
  */
 export function hostCompatibility(manifest: unknown, hostVersion: string | null): Verdict {
-  const facts = manifestFacts(manifest)
+  const cacheKey = hostVersion === null ? '\u0000null' : hostVersion
+  const memo = isRecord(manifest) ? verdictCache.get(manifest) : undefined
+  const cached = memo?.get(cacheKey)
+  if (cached !== undefined) return { ...cached }
+  const facts = factsOf(manifest)
   if (hostVersion === null || !isSemver(hostVersion)) {
-    return { status: 'unknown', requirement: facts.enginesDsh, undeclared: facts.enginesDsh === null }
+    return rememberVerdict(manifest, cacheKey, { status: 'unknown', requirement: facts.enginesDsh, undeclared: facts.enginesDsh === null })
   }
   if (facts.enginesDsh !== null) {
     const r = satisfiesRange(hostVersion, facts.enginesDsh, { includePrerelease: true })
-    if (r === true) return { status: 'compatible', requirement: facts.enginesDsh, undeclared: false }
-    if (r === false) return { status: 'incompatible', requirement: facts.enginesDsh, undeclared: false }
-    return { status: 'unknown', requirement: facts.enginesDsh, undeclared: false }
+    if (r === true) return rememberVerdict(manifest, cacheKey, { status: 'compatible', requirement: facts.enginesDsh, undeclared: false })
+    if (r === false) return rememberVerdict(manifest, cacheKey, { status: 'incompatible', requirement: facts.enginesDsh, undeclared: false })
+    return rememberVerdict(manifest, cacheKey, { status: 'unknown', requirement: facts.enginesDsh, undeclared: false })
   }
   const declarations: { range: string; kind: 'peer' | 'dep' }[] = []
   for (const [name, range] of Object.entries(facts.peerDependencies)) if (HOST_PACKAGE.test(name)) declarations.push({ range, kind: 'peer' })
   for (const [name, range] of Object.entries(facts.dependencies)) if (HOST_PACKAGE.test(name)) declarations.push({ range, kind: 'dep' })
-  if (declarations.length === 0) return { status: 'unknown', requirement: null, undeclared: true }
+  if (declarations.length === 0) return rememberVerdict(manifest, cacheKey, { status: 'unknown', requirement: null, undeclared: true })
   let unknown = false
   for (const d of declarations) {
     const r = satisfiesRange(hostVersion, d.range, { includePrerelease: true })
-    if (r === false) return { status: 'incompatible', requirement: d.range, undeclared: false }
+    if (r === false) return rememberVerdict(manifest, cacheKey, { status: 'incompatible', requirement: d.range, undeclared: false })
     if (r === null) unknown = true
   }
-  if (unknown) return { status: 'unknown', requirement: declarations[0].range, undeclared: false }
-  return { status: 'compatible', requirement: declarations[0].range, undeclared: false }
+  if (unknown) return rememberVerdict(manifest, cacheKey, { status: 'unknown', requirement: declarations[0].range, undeclared: false })
+  return rememberVerdict(manifest, cacheKey, { status: 'compatible', requirement: declarations[0].range, undeclared: false })
+}
+
+/**
+ * Compatibility verdicts are a pure function of (manifest object, host
+ * version). A packument manifest is judged by resolveSpec's caller and again
+ * by the substitute search, so remember the verdict per manifest object.
+ */
+const verdictCache = new WeakMap<object, Map<string, Verdict>>()
+
+function rememberVerdict(manifest: unknown, key: string, verdict: Verdict): Verdict {
+  if (isRecord(manifest)) {
+    let memo = verdictCache.get(manifest)
+    if (memo === undefined) {
+      memo = new Map()
+      verdictCache.set(manifest, memo)
+    }
+    if (memo.size < 32) memo.set(key, verdict)
+  }
+  return verdict
 }
 
 /** Fetch a full npm packument (the full document, because custom `dsh` fields are only there). */
@@ -236,13 +279,34 @@ interface PublishedVersion {
 
 /** Published versions, newest first (prereleases included; only well-formed semver). */
 export function publishedVersions(packument: unknown): PublishedVersion[] {
-  const versions = asRecord(asRecord(packument).versions)
+  return sortedPublished(packument).slice()
+}
+
+interface PublishedMemo {
+  source: Json
+  count: number
+  list: PublishedVersion[]
+}
+
+/**
+ * One packument is consulted repeatedly within a run (resolveSpec, then the
+ * substitute search). Sort it once per packument object; the memo is dropped
+ * when `versions` is replaced or its key count changes.
+ */
+const publishedMemo = new WeakMap<object, PublishedMemo>()
+
+function sortedPublished(packument: unknown): PublishedVersion[] {
+  const versionMap = asRecord(asRecord(packument).versions)
+  const count = Object.keys(versionMap).length
+  const memo = isRecord(packument) ? publishedMemo.get(packument) : undefined
+  if (memo !== undefined && memo.source === versionMap && memo.count === count) return memo.list
   const out: PublishedVersion[] = []
-  for (const [version, manifest] of Object.entries(versions)) {
+  for (const [version, manifest] of Object.entries(versionMap)) {
     if (!isSemver(version) || !isRecord(manifest)) continue
     out.push({ version, manifest })
   }
   out.sort((a, b) => compareSemver(b.version, a.version))
+  if (isRecord(packument)) publishedMemo.set(packument, { source: versionMap, count, list: out })
   return out
 }
 
@@ -272,7 +336,7 @@ export function resolveSpec(packument: unknown, spec: string): string | null {
   const tags = asRecord(doc['dist-tags'])
   if (typeof tags[s] === 'string' && isSemver(tags[s] as string) && Object.hasOwn(versions, tags[s] as string)) return tags[s] as string
   if (isSemver(s)) return Object.hasOwn(versions, s) ? s : null
-  for (const { version } of publishedVersions(doc)) {
+  for (const { version } of sortedPublished(doc)) {
     if (satisfiesRange(version, s) === true) return version
   }
   return null
@@ -280,7 +344,7 @@ export function resolveSpec(packument: unknown, spec: string): string | null {
 
 /** The newest published version whose manifest explicitly declares compatibility with hostVersion. */
 export function newestCompatible(packument: unknown, hostVersion: string): string | null {
-  for (const { version, manifest } of publishedVersions(packument)) {
+  for (const { version, manifest } of sortedPublished(packument)) {
     if (hostCompatibility(manifest, hostVersion).status === 'compatible') return version
   }
   return null
@@ -356,7 +420,7 @@ export async function planBackup(
       items.push({ name: plugin.name, action: 'note', from: plugin.version, title: '没核对上', reason: '没读到本机安装的版本信息，备份里保留原来的版本范围。' })
       continue
     }
-    const facts = manifestFacts(installed)
+    const facts = factsOf(installed)
     const installedVersion = facts.version ?? plugin.version
     const verdict = hostCompatibility(installed, hostVersion)
     if (verdict.status === 'compatible') {

@@ -15,15 +15,30 @@ interface Semver {
 
 const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/
 
+/**
+ * Parsed versions are immutable and repeat heavily inside one planning run
+ * (every published manifest is checked against the same host version, every
+ * comparator against the same published version). Memoise them in a bounded
+ * cache so the regex runs once per distinct string instead of once per use.
+ */
+const PARSE_CACHE_LIMIT = 8192
+const parseCache = new Map<string, Semver | null>()
+
 function parseSemver(value: string): Semver | null {
+  const cached = parseCache.get(value)
+  if (cached !== undefined) return cached
   const m = SEMVER_RE.exec(value.trim())
-  if (m === null) return null
-  return {
-    major: Number(m[1]),
-    minor: Number(m[2]),
-    patch: Number(m[3]),
-    pre: m[4] === undefined ? [] : m[4].split('.'),
-  }
+  const parsed: Semver | null = m === null
+    ? null
+    : {
+        major: Number(m[1]),
+        minor: Number(m[2]),
+        patch: Number(m[3]),
+        pre: m[4] === undefined ? [] : m[4].split('.'),
+      }
+  if (parseCache.size >= PARSE_CACHE_LIMIT) parseCache.clear()
+  parseCache.set(value, parsed)
+  return parsed
 }
 
 /**
@@ -111,6 +126,11 @@ export function compareSemver(a: string, b: string): number {
   const av = parseSemver(a)
   const bv = parseSemver(b)
   if (av === null || bv === null) return a < b ? -1 : a > b ? 1 : 0
+  return compareParsed(av, bv)
+}
+
+/** Order two already-parsed versions; negative when a < b. */
+function compareParsed(av: Semver, bv: Semver): number {
   if (av.major !== bv.major) return av.major - bv.major || 0
   if (av.minor !== bv.minor) return av.minor - bv.minor || 0
   if (av.patch !== bv.patch) return av.patch - bv.patch || 0
@@ -121,8 +141,7 @@ export function compareSemver(a: string, b: string): number {
 }
 
 function gte(a: Semver, b: Semver): boolean {
-  const cmp = compareSemver(`${a.major}.${a.minor}.${a.patch}${a.pre.length > 0 ? `-${a.pre.join('.')}` : ''}`, `${b.major}.${b.minor}.${b.patch}${b.pre.length > 0 ? `-${b.pre.join('.')}` : ''}`)
-  return cmp >= 0
+  return compareParsed(a, b) >= 0
 }
 
 /** String form of a parsed Semver (the boundary objects carry no prerelease). */
@@ -151,6 +170,10 @@ function exclusiveUpperBound(release: string): string {
   return `${release}-0`
 }
 
+const VERDICT_CACHE_LIMIT = 16384
+const verdictCache = new Map<string, boolean | null>()
+const workspaceSemver = /workspace:([\^~*]|>=|>|<=|<)?((\d+|[xX*])(\.(\d+|[xX*])){0,2})?/
+
 /**
  * Minimal range matcher for the peer-range check: `*`, exact (with or without =),
  * ^, ~, >=, >, <=, <, whitespace-separated pairs, and `||` alternatives. Anything else
@@ -177,6 +200,23 @@ export function satisfiesRange(
   range: string,
   options: { includePrerelease?: boolean } = {},
 ): boolean | null {
+  // A range verdict is a pure function of (version, range, flag). Registry
+  // manifests repeat the same handful of ranges across every published
+  // version, so remember answers in a bounded cache.
+  const cacheKey = `${options.includePrerelease === true ? '1' : '0'}\u0000${version}\u0000${range}`
+  const cached = verdictCache.get(cacheKey)
+  if (cached !== undefined) return cached
+  const answer = evaluateRange(version, range, options)
+  if (verdictCache.size >= VERDICT_CACHE_LIMIT) verdictCache.clear()
+  verdictCache.set(cacheKey, answer)
+  return answer
+}
+
+function evaluateRange(
+  version: string,
+  range: string,
+  options: { includePrerelease?: boolean },
+): boolean | null {
   const v = parseSemver(version)
   if (v === null) return null
   const versionHasPre = v.pre.length > 0
@@ -186,7 +226,6 @@ export function satisfiesRange(
   // Operator-only (or bare) tokens receive the linked sibling's version;
   // explicit versions only lose the protocol prefix. Unsupported alias/path
   // forms become an unknown range below rather than a definite mismatch.
-  const workspaceSemver = /workspace:([\^~*]|>=|>|<=|<)?((\d+|[xX*])(\.(\d+|[xX*])){0,2})?/
   let normalizedRange = range
   if (range.includes('workspace:')) {
     const match = workspaceSemver.exec(range)
@@ -200,28 +239,22 @@ export function satisfiesRange(
     }
   }
 
-  const single = (part: string): boolean | null => {
-    const p = part.trim()
-    if (p === '' || p === '*' || p === 'x' || p === 'X') return true
-    const m = /^(\^|~|>=|<=|>|<|=)?(.*)$/.exec(p)
-    const op = m?.[1] === '=' ? '' : (m?.[1] ?? '')
-    const target = (m?.[2] ?? '').trim()
-    const tv = parseSemver(target)
-    if (tv === null) return null
+  /** Evaluate one comparator against the already-parsed version. */
+  const single = (op: string, tv: Semver): boolean | null => {
     const major = tv.major
     const minor = tv.minor
     const patch = tv.patch
     switch (op) {
       case '':
-        return compareSemver(version, target) === 0
+        return compareParsed(v, tv) === 0
       case '>=':
         return gte(v, tv)
       case '<=':
         return gte(tv, v)
       case '>':
-        return compareSemver(version, target) > 0
+        return compareParsed(v, tv) > 0
       case '<':
-        return compareSemver(version, target) < 0
+        return compareParsed(v, tv) < 0
       case '^': {
         // npm caret semantics: >= given, strictly < the next breaking bump.
         const bound = major > 0
@@ -240,10 +273,10 @@ export function satisfiesRange(
     }
   }
 
-  /** Parse one comparator part into op + target; null when unknown. */
-  const comparator = (part: string): { op: string; target: string } | null => {
+  /** Parse one comparator part into op + parsed target; null when unknown. */
+  const comparator = (part: string): { op: string; target: string; tv: Semver } | null => {
     const p = part.trim()
-    if (p === '' || p === '*' || p === 'x' || p === 'X') return { op: '', target: '' }
+    if (p === '' || p === '*' || p === 'x' || p === 'X') return { op: '', target: '', tv: v }
     const m = /^(\^|~|>=|<=|>|<|=)?(.*)$/.exec(p)
     if (m === null) return null
     const op = m[1] === '=' ? '' : (m[1] ?? '')
@@ -252,31 +285,33 @@ export function satisfiesRange(
     // prerelease admission gate. Otherwise an unknown protocol such as
     // `workspace:^` or `catalog:default` is misreported as a definite false
     // whenever the resolved version happens to carry a prerelease tag.
-    if (parseSemver(target) === null) return null
-    return { op, target }
+    const tv = parseSemver(target)
+    if (tv === null) return null
+    return { op, target, tv }
   }
 
   /** Evaluate ONE comparator set (a `||` alternative) as a conjunction. */
   const evaluateSet = (set: string): boolean | null => {
-    const parts = set.trim().split(/\s+/).filter(part => part !== '')
-      .flatMap(part => expandPartialComparator(part, options.includePrerelease === true))
-    if (parts.length === 0) return true
-    const parsed = parts.map(part => comparator(part))
-    if (parsed.some(part => part === null)) return null
-    if (versionHasPre && options.includePrerelease !== true) {
-      // npm gate (set-level): the set admits prerelease versions only when a
-      // comparator pins the SAME base tuple with a prerelease of its own.
-      const admitted = parsed.some((part) => {
-        if (part?.target === '') return false
-        const tv = parseSemver(part?.target ?? '')
-        return tv !== null && tv.pre.length > 0
-          && v.major === tv.major && v.minor === tv.minor && v.patch === tv.patch
-      })
-      if (!admitted) return false
+    const includePre = options.includePrerelease === true
+    // Parse each comparator once; an unknown operator or target makes the
+    // whole set unknown before the prerelease admission gate runs.
+    const parsed: { op: string; target: string; tv: Semver }[] = []
+    for (const raw of set.trim().split(/\s+/)) {
+      if (raw === '') continue
+      for (const part of expandPartialComparator(raw, includePre)) {
+        const c = comparator(part)
+        if (c === null) return null
+        parsed.push(c)
+      }
     }
-    const results = parsed.map(part => single(part?.op !== undefined ? `${part.op}${part.target}` : ''))
-    if (results.some(r => r === null)) return null
-    return results.every(r => r === true)
+    if (parsed.length === 0) return true
+    if (versionHasPre && !includePre) {
+      // npm gate (set-level): a prerelease version is admitted only when a
+      // comparator pins the same base tuple with a prerelease tag of its own.
+      if (!admitsPrerelease(parsed, v)) return false
+    }
+    for (const part of parsed) if (single(part.op, part.tv) !== true) return false
+    return true
   }
 
   if (normalizedRange.includes('||')) {
@@ -286,4 +321,14 @@ export function satisfiesRange(
     return false
   }
   return evaluateSet(normalizedRange)
+}
+
+/** Set-level prerelease admission gate (npm rule). */
+function admitsPrerelease(parsed: { target: string; tv: Semver }[], v: Semver): boolean {
+  for (const part of parsed) {
+    const tv = part.tv
+    if (part.target !== '' && tv.pre.length > 0
+      && v.major === tv.major && v.minor === tv.minor && v.patch === tv.patch) return true
+  }
+  return false
 }
