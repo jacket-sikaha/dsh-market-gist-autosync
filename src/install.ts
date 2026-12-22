@@ -136,6 +136,13 @@ export type InstallProgress =
   | { phase: 'install-one'; name: string; index: number; total: number }
   | { phase: 'done-one'; name: string; ok: boolean }
 
+/** One dependency that did not make it onto this machine, and why. */
+export interface PruneDetail {
+  name: string
+  /** Human-readable reason, shown as-is in the missing-plugins card. */
+  reason: string
+}
+
 export interface InstallOutcome {
   ok: boolean
   /** true when deps were actually installed (or already present); false when
@@ -146,6 +153,9 @@ export interface InstallOutcome {
   installedNames: string[]
   /** Names that failed and were pruned from the manifest. */
   prunedNames: string[]
+  /** Per-name failure detail behind `prunedNames` (and deps that stayed
+   *  declared because pnpm could not run). Feeds the missing-plugins list. */
+  pruneDetail?: PruneDetail[]
   /** Tail of pnpm's own output when the install failed; empty on success. */
   stderrTail?: string[]
 }
@@ -292,12 +302,18 @@ export async function installRestoredDeps(
     const removedNote = prunedDead.length > 0
       ? `另有 ${prunedDead.length} 个指向本机不存在路径的本地依赖已从 profile 移除：${prunedDead.join('、')}。`
       : ''
+    const spawnDetail: PruneDetail[] = prunedDead.map((name) => ({
+      name,
+      reason: '本地路径依赖，且此机器上该路径不存在',
+    }))
+    for (const [name] of missing) spawnDetail.push({ name, reason: `此环境无法运行 pnpm（${install.spawnError}）` })
     return {
       ok: true,
       installed: false,
       summary: `恢复完成，但此环境无法自动安装依赖（${install.spawnError}）。${missing.length} 个插件需在重启后于插件市场确认/重装：${missing.map(([n]) => n).join('、')}。${removedNote}`,
       installedNames: [],
       prunedNames: [],
+      pruneDetail: spawnDetail,
       stderrTail: tailLines(install.stderr),
     }
   }
@@ -307,6 +323,7 @@ export async function installRestoredDeps(
   const failed: string[] = []
   const stuck: string[] = []
   const installedNames: string[] = []
+  const pruneDetail: PruneDetail[] = []
   // Only the last failure's output is worth showing; earlier ones are drowned.
   let slowStderr = tailLines(install.stderr).join('\n')
   for (let i = 0; i < missing.length; i++) {
@@ -331,6 +348,7 @@ export async function installRestoredDeps(
         summary: `安装中断（${r.spawnError}）。请在重启后于插件市场确认依赖。`,
         installedNames,
         prunedNames: failed,
+        pruneDetail,
         stderrTail: [...tailLines(r.stderr), ...tailLines(slowStderr)].slice(-12),
       }
     } else {
@@ -340,6 +358,12 @@ export async function installRestoredDeps(
       // pre-check will still find its bundle unresolvable.
       if (pruneDependency(manifestFile, name)) failed.push(name)
       else stuck.push(name)
+      pruneDetail.push({
+        name,
+        reason: r.exitCode === 404 || /ERR_PNPM_NO_VERSION|not found/i.test(r.stderr)
+          ? 'registry 里找不到这个包（可能未发布或已下架）'
+          : '安装失败（网络或版本不兼容）',
+      })
       onProgress?.({ phase: 'done-one', name, ok: false })
     }
   }
@@ -356,6 +380,7 @@ export async function installRestoredDeps(
       summary: `已装 ${installedNames.length} 个${failed.length > 0 ? `，剔除装不上的：${failed.join('、')}（可在插件市场重装）` : ''}${stuckNote}`,
       installedNames,
       prunedNames: failed,
+      pruneDetail,
       stderrTail: failed.length > 0 ? tailLines(slowStderr) : [],
     }
   }
@@ -367,6 +392,7 @@ export async function installRestoredDeps(
       : `依赖安装失败${stuckNote}。请在插件市场手动重装。`,
     installedNames,
     prunedNames: failed,
+    pruneDetail,
     stderrTail: tailLines(slowStderr),
   }
 }

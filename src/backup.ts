@@ -28,6 +28,17 @@ export interface UnportableDep {
   spec: string
 }
 
+/** Envelope record of one machine-local dependency stripped from the backup. */
+export interface StrippedDepRecord {
+  name: string
+  /** Original spec as written on the source machine, e.g. `link:D:/study/...`. */
+  spec: string
+  /** Why it did not travel with the backup. */
+  reason: string
+  /** Bundle lines removed alongside the dependency, if any. */
+  bundles?: string[]
+}
+
 /**
  * Dependencies whose spec points at an absolute local path — `link:/Users/…`
  * or `file:C:\…` (aligned with dshmarket's unportableDeps, #205).
@@ -122,6 +133,12 @@ export interface ParsedBackup {
   createdAt?: string
   profile?: string
   files: FileEntry[]
+  /**
+   * Machine-local dependencies stripped from `files` (link:/file: to absolute
+   * paths). Optional so envelopes written before this field existed stay valid:
+   * readers treat a missing `stripped` as an empty list.
+   */
+  stripped?: StrippedDepRecord[]
 }
 
 /**
@@ -246,13 +263,14 @@ export function serializeBackup(backup: unknown): string {
   return JSON.stringify(backup, null, 2)
 }
 
-export function buildBackupEnvelope(files: FileEntry[]): ParsedBackup {
+export function buildBackupEnvelope(files: FileEntry[], stripped?: StrippedDepRecord[]): ParsedBackup {
   return {
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
     createdAt: new Date().toISOString(),
     profile: activeProfile(),
     files,
+    ...(stripped && stripped.length > 0 ? { stripped } : {}),
   }
 }
 

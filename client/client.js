@@ -1306,6 +1306,10 @@ window.__ModuleLoader__.load({
         nextRunAt: null,
         // 版本建议卡片：{ mode:"backup"|"restore", phase:"suggest"|"working"|"done"|"cancelled", advice, gist, resultText }
         advisor: null,
+        // 未恢复插件清单（missing.json）：[{ name, spec?, reason, since, attemptedAt? }]
+        missing: [],
+        // 一键装回进行中
+        missingBusy: false,
       });
       function setState(patch) {
         state[1](function (s) {
@@ -1378,7 +1382,8 @@ window.__ModuleLoader__.load({
                 activeProfile: r.activeProfile || "desktop",
                 version: typeof r.version === "string" ? r.version : "",
                 nextRunAt: nextRunAt,
-                // 初始加载即为「已保存」状态
+                missing: Array.isArray(r.missing) ? r.missing : [],
+      // 初始加载即为「已保存」状态
                 baseline: {
                   gistToken: c.gistToken || "",
                   gistId: c.gistId || "",
@@ -1399,6 +1404,43 @@ window.__ModuleLoader__.load({
             });
           });
       }, []);
+
+      // 一键装回（installMissing RPC）：逐项独立，返回后刷新清单。
+      function installMissing(names) {
+        setState({ missingBusy: true });
+        var extra = names ? { names: names } : {};
+        return rpc("installMissing", extra)
+          .then(function (r) {
+            setState({
+              missingBusy: false,
+              missing: Array.isArray(r.missing) ? r.missing : [],
+            });
+            if (r.ok) {
+              showMessage({ ok: true, text: r.summary || "装回完成" });
+            } else {
+              showMessage({ ok: false, text: r.error || r.summary || "装回失败" });
+            }
+            return r;
+          })
+          .catch(function (e) {
+            setState({ missingBusy: false });
+            showMessage({ ok: false, text: String((e && e.message) || e) });
+          });
+      }
+
+      // 关掉未恢复卡片（用户自行处理或不要了）
+      function dismissMissing(names) {
+        var extra = names ? { names: names } : {};
+        rpc("clearMissing", extra)
+          .then(function (r) {
+            if (r && r.ok) {
+              setState({ missing: Array.isArray(r.missing) ? r.missing : [] });
+            }
+          })
+          .catch(function () {
+            /* 关不掉不影响主流程 */
+          });
+      }
 
       // 刷新页面后自动接上正在跑的恢复（host 侧状态一直在内存里）
       React.useEffect(function () {
@@ -2184,6 +2226,164 @@ window.__ModuleLoader__.load({
                 setState({ progressOpen: !s.progressOpen });
               },
             })
+          : null,
+
+        // ===== 未恢复插件（missing.json）=====
+        s.missing && s.missing.length > 0
+          ? React.createElement(
+              "div",
+              {
+                style: {
+                  border: "1px solid var(--gmp-line-strong)",
+                  borderRadius: 8,
+                  padding: "12px 14px",
+                  margin: "20px 0 0",
+                  background: "var(--gmp-card)",
+                },
+              },
+              React.createElement(
+                "div",
+                {
+                  style: {
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    marginBottom: 6,
+                  },
+                },
+                React.createElement(
+                  "span",
+                  { style: { fontSize: 13, fontWeight: 600, color: "var(--gmp-ink-2)" } },
+                  "未恢复插件（" + s.missing.length + "）",
+                ),
+                React.createElement(
+                  "button",
+                  {
+                    onClick: function () { dismissMissing(null); },
+                    style: {
+                      border: "none",
+                      background: "none",
+                      cursor: "pointer",
+                      fontSize: 12,
+                      color: "var(--gmp-ink-3)",
+                      padding: 2,
+                    },
+                    title: "全部标记为已处理（不再提示）",
+                  },
+                  "全部忽略",
+                ),
+              ),
+              React.createElement(
+                "p",
+                {
+                  style: {
+                    fontSize: 12,
+                    color: "var(--gmp-ink-3)",
+                    margin: "0 0 8px",
+                  },
+                },
+                "这些插件没跟着备份来到这台机器。点「装回」会从 registry 按包名拉最新生产版：latest 与本机 DSH 兼容就装 latest，否则装最新兼容版；没发布到 npm 的只能手动发版或拷贝源码。",
+              ),
+              React.createElement(
+                "div",
+                null,
+                s.missing.map(function (m) {
+                  return React.createElement(
+                    "div",
+                    {
+                      key: m.name,
+                      style: {
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: 10,
+                        padding: "6px 0",
+                        borderBottom: "1px solid var(--gmp-line)",
+                        fontSize: 12,
+                      },
+                    },
+                    React.createElement(
+                      "div",
+                      { style: { minWidth: 0, flex: 1 } },
+                      React.createElement(
+                        "div",
+                        {
+                          style: {
+                            color: "var(--gmp-ink-2)",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          },
+                          title: m.spec ? m.name + "（" + m.spec + "）" : m.name,
+                        },
+                        m.name,
+                      ),
+                      React.createElement(
+                        "div",
+                        { style: { color: "var(--gmp-ink-3)", fontSize: 11 } },
+                        m.reason || "",
+                      ),
+                    ),
+                    React.createElement(
+                      "div",
+                      { style: { display: "flex", gap: 6, flexShrink: 0 } },
+                      React.createElement(
+                        "button",
+                        {
+                          disabled: s.missingBusy,
+                          onClick: function () { installMissing([m.name]); },
+                          style: {
+                            border: "1px solid var(--gmp-line-strong)",
+                            borderRadius: 6,
+                            padding: "2px 10px",
+                            fontSize: 12,
+                            background: "var(--gmp-card)",
+                            color: "var(--gmp-accent)",
+                            cursor: s.missingBusy ? "wait" : "pointer",
+                          },
+                        },
+                        s.missingBusy ? "装回中…" : "装回",
+                      ),
+                      React.createElement(
+                        "button",
+                        {
+                          onClick: function () { dismissMissing([m.name]); },
+                          style: {
+                            border: "none",
+                            background: "none",
+                            cursor: "pointer",
+                            fontSize: 12,
+                            color: "var(--gmp-ink-3)",
+                            padding: "2px 4px",
+                          },
+                          title: "标记为已处理（不再提示）",
+                        },
+                        "忽略",
+                      ),
+                    ),
+                  );
+                }),
+              ),
+              React.createElement(
+                "button",
+                {
+                  disabled: s.missingBusy,
+                  onClick: function () { installMissing(null); },
+                  style: {
+                    marginTop: 10,
+                    width: "100%",
+                    border: "1px solid var(--gmp-line-strong)",
+                    borderRadius: 6,
+                    padding: "6px 12px",
+                    fontSize: 12,
+                    background: "var(--gmp-card)",
+                    color: "var(--gmp-accent)",
+                    cursor: s.missingBusy ? "wait" : "pointer",
+                  },
+                },
+                s.missingBusy ? "装回中…" : "一键全部装回",
+              ),
+            )
           : null,
 
         // ===== 上传记录 =====

@@ -2,6 +2,38 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.3.2] - 2026-12-22
+
+### 新增
+
+- **备份信封给被剥离的本地依赖留档（`stripped` 段）**：`link:` / `file:` 绝对路径依赖在备份端被剥离（0.1.4 起的行为），此前只在备份结果里报一条消息，对端恢复后这些插件直接消失，没有任何地方记得它们存在。现在信封带一个 `stripped` 数组，每项记 `name`（包名）、`spec`（原始依赖写法）、`reason`（剥离原因）和 `bundles`（被连带移除的 bundle 记录）。恢复端读取这个清单。
+- **`missing.json`：未恢复插件清单持久化**（`src/missing.ts`，新文件）。恢复时有插件没能来到这台机器，写进 `$DSH_HOME/gist-autosync/missing.json`：来源是信封 `stripped` 段（备份端就剥离了的本地依赖）加上恢复期安装失败的依赖（404 / 网络 / 无兼容版本）。插件随恢复记下原始 spec 和失败原因，跨重启留存。`mergeMissing` 按包名去重，同一插件再失败时只刷新原因，不堆条目。
+- **`installMissing` RPC 与「未恢复插件」卡片**：设置页在上传记录下方显示未恢复插件（带原因），逐个「装回」或「一键全部装回」。装回逻辑：查 registry `dist-tags.latest`，按与恢复同一套 host 兼容预检（`hostCompatibility`）判断——latest 适配就装 latest（精确钉版），不适配就找最新显式兼容版本装上并说明「最新版不适配本机 DSH，已选最新兼容版 X」，一个兼容版都没有或包根本不在 registry 上就留在清单里并标明原因（「未发布：registry 里没有这个包」，只能手动发版或拷贝源码）。装回前对 profile 的 `package.json` 做快照，中途出异常恢复原样，失败不落痕；每一项独立，一个失败不挡其余。
+- **`getConfig` 捎带 `missing` 字段**，前端展示用；另有只读的 `clearMissing` RPC（单条或全部），对应卡片上的「忽略」。
+
+### 变更
+
+- 恢复安装阶段（`installRestoredDeps`）带出 `pruneDetail`：每个被剔除的依赖记一条失败原因（本地路径不存在 / registry 里找不到 / pnpm 安装失败），取代此前只报名字的 `prunedNames`。这份明细是 `missing.json` 的第二来源。
+- `buildBackupEnvelope` 增加可选 `stripped` 参数（备份端传入，只在非空时写入信封）。
+
+### 性能
+
+- `src/semver.ts` 与 `src/advisor.ts` 加解析缓存与判定缓存：`parseCache`（上限 8192）复用版本号解析结果，`compareParsed` 拿缓存里的解析结果直接比较，`verdictCache`（上限 16384）按 (manifest, hostVersion) 记兼容判定，`factsOf` / `sortedPublished` 用 WeakMap 记 manifest 事实与已排序发布列表，已排序视图让 `resolveSpec` / `newestCompatible` 从 O(n) 重排序降为 O(1) 查询。
+- 同一份 profile 的基准（详见 `.arena/perf-100x/report.md`）：`newestCompatible` 2.4ms → 0.060ms（约 40 倍），`hostCompatibility` 2.03ms → 0.031ms（约 65 倍），`resolveSpec` 3.4ms → 0.288ms（约 12 倍），`planBackup` 31.8ms → 13.1ms（约 2.4 倍），`planRestore` 20.8ms → 1.4ms（约 15 倍）。差异测试 4600 项判定结果与旧实现零不符。
+
+### 测试
+
+- 新增 `scripts/itest-missing.mjs`（16 项断言）：信封 `stripped` 段写入与缺省（`version` 保持 0.2，旧信封读作空清单）、`missingFromRestore` 双源去重、`missing.json` 读写 / 合并 / 清除轮回、`installMissing` 用注入 fetcher 与 PATH 里假 pnpm 验证三态（已发布且适配装 latest、registry 404 标未发布、网络不通标稍后重试）与空清单短路。
+- 全部 19 个 `itest-*.mjs` 脚本、`smoke-apply.mjs`、`gist-hardening-test.mjs` 与 `cross-verify.cjs`（16/16，备份与 dshmarket 双向互恢复）通过。
+- 实机验证：隔离 DSH home 下 web profile 与 test profile（34 个插件的真实清单）分别起 `dsh web`，验证 `getConfig` 捎带 `missing`、信封 `stripped` 段、`installMissing` 真查 npm registry 装回本插件 0.3.1、未发布包标因、`clearMissing` 单条与全部、空清单短路。隔离环境验证，真实 `~/.dsh` 未动。
+
+## [0.3.1] - 2026-12-19
+
+### 性能
+
+- `src/semver.ts` 与 `src/advisor.ts` 加解析缓存与判定缓存：`parseCache`（上限 8192）复用版本号解析结果，`compareParsed` 拿缓存里的解析结果直接比较，`verdictCache`（上限 16384）按 (manifest, hostVersion) 记兼容判定，`factsOf` / `sortedPublished` 用 WeakMap 记 manifest 事实与已排序发布列表，已排序视图让 `resolveSpec` / `newestCompatible` 从 O(n) 重排序降为 O(1) 查询。
+- 同一份 profile 的基准（详见 `.arena/perf-100x/report.md`）：`newestCompatible` 2.4ms → 0.060ms（约 40 倍），`hostCompatibility` 2.03ms → 0.031ms（约 65 倍），`resolveSpec` 3.4ms → 0.288ms（约 12 倍），`planBackup` 31.8ms → 13.1ms（约 2.4 倍），`planRestore` 20.8ms → 1.4ms（约 15 倍）。差异测试 4600 项判定结果与旧实现零不符。
+
 ## [0.3.0] - 2026-12-19
 
 ### 新增
@@ -293,6 +325,8 @@
 - 设置页 UI：Token 独立保存、测试连接、立即备份、恢复进度、上传记录（最近 20 条）、浮动 toast 提示。
 
 [0.3.0]: https://github.com/jacket-sikaha/dsh-market-gist-autosync/compare/v0.2.1...v0.3.0
+[0.3.2]: https://github.com/jacket-sikaha/dsh-market-gist-autosync/compare/v0.3.1...v0.3.2
+[0.3.1]: https://github.com/jacket-sikaha/dsh-market-gist-autosync/compare/v0.3.0...v0.3.1
 [0.2.1]: https://github.com/jacket-sikaha/dsh-market-gist-autosync/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/jacket-sikaha/dsh-market-gist-autosync/compare/v0.1.13...v0.2.0
 [0.1.13]: https://github.com/jacket-sikaha/dsh-market-gist-autosync/compare/v0.1.12...v0.1.13

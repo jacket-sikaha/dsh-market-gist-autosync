@@ -19,7 +19,7 @@ import {
   type UploadRecord,
 } from './config.js'
 import { createGist, updateGist, verifyToken, readGistBackupContent, gistHttp, classify, failNet } from './gist.js'
-import { collectProfileBackup, serializeBackup, buildBackupEnvelope, validateBackupStrict, remoteRestoreRefusal, unportableDeps, largestBackupEntries, backupPlugins, type ParsedBackup, type UnportableDep } from './backup.js'
+import { collectProfileBackup, serializeBackup, buildBackupEnvelope, validateBackupStrict, remoteRestoreRefusal, unportableDeps, largestBackupEntries, backupPlugins, type ParsedBackup, type UnportableDep, type StrippedDepRecord } from './backup.js'
 import { restoreBackup } from './restore.js'
 import { installRestoredDeps, type InstallProgress } from './install.js'
 import { orphanBundles, removeBundles, findDshInstallDir } from './analyze.js'
@@ -27,6 +27,7 @@ import { planBackup, planRestore, applyBackupAdvice, applyRestoreAdvice, detectH
 import { PlanStore, backupPlanFingerprint, restorePlanFingerprint } from './plans.js'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { missingFromRestore, readMissing, mergeMissing } from './missing.js'
 
 /**
  * Progress events a restore reports. The install phases come straight from
@@ -171,7 +172,13 @@ export async function doBackup(
       }
     }
   }
-  const backup = buildBackupEnvelope(files)
+  const strippedRecord: StrippedDepRecord[] = strippedDeps.map((d) => ({
+    name: d.name,
+    spec: d.spec,
+    reason: '本地路径依赖（link:/file: 指向绝对路径），换机器后路径不存在',
+    ...(strippedBundles.includes(d.name) ? { bundles: [d.name] } : {}),
+  }))
+  const backup = buildBackupEnvelope(files, strippedRecord)
   const content = serializeBackup(backup)
   const bytes = Buffer.byteLength(content)
   if (bytes > GIST_MAX_BYTES) {
@@ -282,6 +289,10 @@ export async function doRestore(
 
   const result = restoreBackup(profileRoot(), parsed)
   if (!result.ok) return err('restore_failed', result.error || '恢复失败')
+  // Envelopes from this plugin carry the machine-local deps the SOURCE machine
+  // stripped (optional field: older envelopes and dshmarket's have none — an
+  // empty list, same behaviour).
+  const envelopeStripped = Array.isArray(parsed.stripped) ? parsed.stripped : []
   // Session-local records in the backup are deliberately not written back; say
   // so, because "the backup had 141 files, 140 were restored" otherwise reads
   // like a bug.
@@ -314,6 +325,12 @@ export async function doRestore(
     : advice.items.filter((item) => item.action === 'switch' && item.to !== undefined).map((item) => item.name)
   const install = await installRestoredDeps(profileRoot(), onProgress, repinned)
 
+  // Whatever did not make it onto this machine goes on the missing list so the
+  // UI can offer "装回" later (installMissing). Persist even on the rollback
+  // path below: the user will retry the restore, and the list keeps its history.
+  const missingNow = missingFromRestore(envelopeStripped, install.pruneDetail)
+  if (missingNow.length > 0) mergeMissing(missingNow)
+
   // If pnpm could not run at all AND nothing was installed AND we pruned
   // nothing (manifest untouched), the files are still valid — no rollback.
   // Roll back files ONLY when we pruned every single dependency (install ran,
@@ -336,6 +353,14 @@ export async function doRestore(
   const orphans = orphanBundles(profileRoot(), findDshInstallDir())
   const droppedBundles = removeBundles(profileRoot(), orphans)
   onProgress?.({ phase: 'boot', errors: droppedBundles.length })
+  // A bundle row that survived install but names a dropped dep would boot-block
+  // the profile; if the plugin actually got installed by installMissing earlier
+  // its bundle row was never re-added — offer that fact in the result so the UI
+  // card can suggest a restart instead of a second restore.
+  const missingAfterInstall = readMissing()
+  const missingNote = missingAfterInstall.length > 0
+    ? `；另有 ${missingAfterInstall.length} 个插件没能跟着备份来到这台机器（恢复完成后可在下方「未恢复插件」一键装回）：${missingAfterInstall.map((m) => m.name).join('、')}`
+    : ''
 
   // Wording matters here: `warnings` is the POST-install manifest, so any dep
   // still listed is one that survived pruning — typically its local path exists
@@ -370,8 +395,9 @@ export async function doRestore(
     unportableDepsWarnings: warnings,
     bootErrors: droppedBundles,
     installStderr: install.stderrTail ?? [],
+    missing: missingAfterInstall,
     advice,
-    message: `已恢复 ${result.restored} 个文件到 profile「${activeProfile()}」${result.mergedManifest ? '（package.json 已合并，未覆盖现有插件）' : ''}。${install.summary}${adviceNote}${skipNote}${warnNote}${bootNote}。重启 DSH 后生效。`,
+    message: `已恢复 ${result.restored} 个文件到 profile「${activeProfile()}」${result.mergedManifest ? '（package.json 已合并，未覆盖现有插件）' : ''}。${install.summary}${adviceNote}${skipNote}${warnNote}${bootNote}${missingNote}。重启 DSH 后生效。`,
   }
 }
 

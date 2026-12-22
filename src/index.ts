@@ -30,6 +30,7 @@ import {
 } from "./config.js";
 import { doBackup, doRestore, doTest, planBackupNow, planRestoreFromGist } from "./operations.js";
 import type { RestoreProgressEvent } from "./operations.js";
+import { readMissing, clearMissing, doInstallMissing } from "./missing.js";
 import { previewProfileBackup } from "./backup.js";
 import { sendJson, sameOrigin, readJsonBody } from "./rpc.js";
 import {
@@ -43,6 +44,7 @@ export {
   validateBackupStrict,
   collectProfileBackup,
   serializeBackup,
+  buildBackupEnvelope,
   unportableDeps,
   stripMachineLocalDeps,
   entryText,
@@ -71,6 +73,15 @@ export {
   INBOX_BUNDLES,
 } from "./analyze.js";
 export { planRestoreFromGist, planBackupNow, pendingPlans } from "./operations.js";
+export {
+  readMissing,
+  writeMissing,
+  mergeMissing,
+  clearMissing,
+  missingFromRestore,
+  doInstallMissing,
+  missingFilePath,
+} from "./missing.js";
 export { PlanStore, backupPlanFingerprint, restorePlanFingerprint } from "./plans.js";
 export {
   DEFAULT_REGISTRY,
@@ -653,6 +664,7 @@ async function apply(ctx: any, rawConfig: any) {
             envTokenSet: envToken,
             version: VERSION,
             nextRunAt,
+            missing: readMissing(),
           });
         } else if (action === "saveConfig") {
           const incoming = (body.config as Partial<GistBackupConfig>) || {};
@@ -778,6 +790,25 @@ async function apply(ctx: any, rawConfig: any) {
         } else if (action === "clearUploads") {
           await clearUploads();
           sendJson(response, 200, { ok: true });
+        } else if (action === "installMissing") {
+          // Retry the missing-plugins list (one-click 装回). Each entry is
+          // independent: one failure never blocks the others, and a hard error
+          // restores the manifest snapshot — no half-written state.
+          try {
+            const names = Array.isArray(body.names)
+              ? body.names.filter((n): n is string => typeof n === "string")
+              : undefined;
+            sendJson(response, 200, await doInstallMissing(names));
+          } catch (error) {
+            sendJson(response, 200, err("other", (error as Error).message));
+          }
+        } else if (action === "clearMissing") {
+          // Manual dismissal of the missing card (the user handled it by hand,
+          // or simply does not want the plugin here).
+          const names = Array.isArray(body.names)
+            ? body.names.filter((n): n is string => typeof n === "string")
+            : [];
+          sendJson(response, 200, { ok: true, missing: clearMissing(names.length > 0 ? names : readMissing().map((m) => m.name)) });
         } else {
           sendJson(response, 400, {
             ok: false,

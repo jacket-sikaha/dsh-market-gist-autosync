@@ -41,6 +41,12 @@ export type InstallProgress = {
     name: string;
     ok: boolean;
 };
+/** One dependency that did not make it onto this machine, and why. */
+export interface PruneDetail {
+    name: string;
+    /** Human-readable reason, shown as-is in the missing-plugins card. */
+    reason: string;
+}
 export interface InstallOutcome {
     ok: boolean;
     /** true when deps were actually installed (or already present); false when
@@ -51,6 +57,9 @@ export interface InstallOutcome {
     installedNames: string[];
     /** Names that failed and were pruned from the manifest. */
     prunedNames: string[];
+    /** Per-name failure detail behind `prunedNames` (and deps that stayed
+     *  declared because pnpm could not run). Feeds the missing-plugins list. */
+    pruneDetail?: PruneDetail[];
     /** Tail of pnpm's own output when the install failed; empty on success. */
     stderrTail?: string[];
 }
