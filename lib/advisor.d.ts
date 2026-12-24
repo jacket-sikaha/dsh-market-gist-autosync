@@ -1,3 +1,4 @@
+import type { NotePolicy } from './plugin-disable.js';
 import type { FileEntry } from './backup.js';
 export declare const DEFAULT_REGISTRY = "https://registry.npmjs.org";
 export type AdviceAction = 'keep' | 'switch' | 'skip' | 'note';
@@ -33,6 +34,8 @@ export interface Advice {
     headline: string;
     /** Second sentence: what it means / what happens to the local machine. */
     sub: string;
+    /** Restore only: the note policy the plan was made with. */
+    notePolicy?: NotePolicy;
 }
 /**
  * Sentinel returned by a fetcher when the registry definitively answered 404
@@ -48,6 +51,11 @@ export interface AdviceOptions {
     fetcher?: PackumentFetcher;
     /** Profile directory used to read installed plugin manifests (backup mode). */
     profileDir?: string;
+    /**
+     * What the restore will do with note rows. Only set on the restore path;
+     * backup advice is unaffected and old callers/tests keep their wording.
+     */
+    notePolicy?: NotePolicy;
 }
 type Json = Record<string, unknown>;
 /** The running DSH version, read from the installed host package. */
@@ -114,6 +122,11 @@ export declare function planRestore(backup: {
 }, plugins: BackupPluginLike[], opts?: AdviceOptions): Promise<Advice>;
 /** Transform the backup copy's package.json. The input entries are never mutated. */
 export declare function applyBackupAdvice(files: FileEntry[], advice: Advice): FileEntry[];
-/** Transform the backup being restored: pin switched versions, drop skipped plugins. */
-export declare function applyRestoreAdvice(files: FileEntry[], advice: Advice): FileEntry[];
+/**
+ * Transform the backup being restored: pin switched versions, drop skipped
+ * plugins. With notePolicy 'skip' the note rows are dropped the same way a
+ * skip row is; the other policies keep them — 'disable' turns them off after
+ * install instead of mangling the manifest.
+ */
+export declare function applyRestoreAdvice(files: FileEntry[], advice: Advice, notePolicy?: NotePolicy): FileEntry[];
 export {};

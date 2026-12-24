@@ -6,6 +6,7 @@
  */
 import { type GistBackupConfig, type Result } from './config.js';
 import { type InstallProgress } from './install.js';
+import { type NotePolicy } from './plugin-disable.js';
 import { type AdviceOptions } from './advisor.js';
 import { PlanStore } from './plans.js';
 /**
@@ -26,11 +27,27 @@ export type RestoreProgressEvent = {
     phase: 'written';
     restored: number;
     skipped: number;
+} | {
+    phase: 'planned';
+    plugins: RestorePluginItem[];
 } | InstallProgress | {
     phase: 'boot';
     errors: number;
 };
 export type ProgressFn = (p: RestoreProgressEvent) => void;
+/** Where a plugin sits in the restore plan; drives the category tabs in the UI. */
+export type RestorePluginCategory = 'keep' | 'switch' | 'skip' | 'host' | 'note' | 'unknown';
+/** What the restore has done to this plugin so far. */
+export type RestorePluginStatus = 'pending' | 'running' | 'ok' | 'failed' | 'skipped' | 'present' | 'unknown' | 'unreached' | 'disabled';
+export interface RestorePluginItem {
+    name: string;
+    category: RestorePluginCategory;
+    from?: string;
+    to?: string;
+    title?: string;
+    reason?: string;
+    status: RestorePluginStatus;
+}
 /**
  * Advice the user is currently looking at. Accepting a plan executes exactly
  * this advice; see src/plans.ts. Process-local by design: a restarted host has
@@ -78,11 +95,17 @@ compat?: boolean, adviceOptions?: AdviceOptions,
  * fetched Gist content and host version are checked against the plan's
  * fingerprint. No registry lookup happens at accept time.
  */
-planId?: string): Promise<Result>;
+planId?: string, 
+/**
+ * What to do with note rows: skip (drop dep + bundle), disable (install but
+ * write disabled switch rows, the default) or enable (install as written).
+ * Part of the plan fingerprint, so changing the choice invalidates the plan.
+ */
+notePolicy?: NotePolicy): Promise<Result>;
 /**
  * Read a Gist backup and work out what restoring it onto this DSH would mean,
  * without writing anything. Same gates as doRestore (token, parse, strict
  * validation, remote .npmrc refusal) so the advice is never given for a backup
  * that could not be restored anyway.
  */
-export declare function planRestoreFromGist(cfg: GistBackupConfig, host: string, gistInput: string, adviceOptions?: AdviceOptions): Promise<Result>;
+export declare function planRestoreFromGist(cfg: GistBackupConfig, host: string, gistInput: string, adviceOptions?: AdviceOptions, notePolicy?: NotePolicy): Promise<Result>;

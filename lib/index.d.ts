@@ -4,7 +4,9 @@ export { validateBackupStrict, collectProfileBackup, serializeBackup, buildBacku
 export { installRestoredDeps } from "./install.js";
 export { openUploadStore, migrateLegacyUploads, uploadDomainSpec, } from "./storage.js";
 export { initProfileContext, activeProfile, SESSION_LOCAL_RECORD, } from "./config.js";
-export { analyzeBundles, orphanBundles, removeBundles, findDshInstallDir, INBOX_BUNDLES, } from "./analyze.js";
+export { analyzeBundles, orphanBundles, removeBundles, findDshInstallDir, resolvePackageDir, INBOX_BUNDLES, } from "./analyze.js";
+export { DEFAULT_NOTE_POLICY, isNotePolicy, bundleRowIds, disableNotePlugins, } from "./plugin-disable.js";
+export type { NotePolicy, DisableOutcome, DisableOptions } from "./plugin-disable.js";
 export { planRestoreFromGist, planBackupNow, pendingPlans } from "./operations.js";
 export { readMissing, writeMissing, mergeMissing, clearMissing, missingFromRestore, doInstallMissing, missingFilePath, } from "./missing.js";
 export { PlanStore, backupPlanFingerprint, restorePlanFingerprint } from "./plans.js";

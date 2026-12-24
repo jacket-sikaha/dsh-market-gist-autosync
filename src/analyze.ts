@@ -97,7 +97,7 @@ export function findDshInstallDir(
  * this also finds pnpm's workspace-root hoisting
  * (profiles/node_modules when the profile lives under profiles/<name>).
  */
-function resolvePackageDir(
+export function resolvePackageDir(
   anchorPackageJson: string,
   name: string,
   ignoredPackageDirectory?: string,

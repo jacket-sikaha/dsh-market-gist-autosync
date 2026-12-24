@@ -116,7 +116,15 @@ export function backupPlanFingerprint(files: FileEntry[], hostVersion: string | 
   return sha256(JSON.stringify({ mode: 'backup', hostVersion: hostVersion ?? null, manifest: manifest?.json ?? null }))
 }
 
-/** Fingerprint of everything a restore advice depends on: host version + the exact Gist content shown. */
-export function restorePlanFingerprint(content: string, hostVersion: string | null): string {
-  return sha256(JSON.stringify({ mode: 'restore', hostVersion: hostVersion ?? null, content }))
+/**
+ * Fingerprint of everything a restore advice depends on: host version, the
+ * exact Gist content shown, and the note policy the card was displaying —
+ * the user consented to that three-way choice, not just the item list.
+ */
+export function restorePlanFingerprint(
+  content: string,
+  hostVersion: string | null,
+  notePolicy: 'skip' | 'disable' | 'enable' = 'disable',
+): string {
+  return sha256(JSON.stringify({ mode: 'restore', hostVersion: hostVersion ?? null, notePolicy, content }))
 }

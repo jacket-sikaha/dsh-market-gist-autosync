@@ -29,7 +29,8 @@ import {
   type UploadRecord,
 } from "./config.js";
 import { doBackup, doRestore, doTest, planBackupNow, planRestoreFromGist } from "./operations.js";
-import type { RestoreProgressEvent } from "./operations.js";
+import { DEFAULT_NOTE_POLICY, isNotePolicy } from "./plugin-disable.js";
+import type { RestoreProgressEvent, RestorePluginItem } from "./operations.js";
 import { readMissing, clearMissing, doInstallMissing } from "./missing.js";
 import { previewProfileBackup } from "./backup.js";
 import { sendJson, sameOrigin, readJsonBody } from "./rpc.js";
@@ -70,8 +71,16 @@ export {
   orphanBundles,
   removeBundles,
   findDshInstallDir,
+  resolvePackageDir,
   INBOX_BUNDLES,
 } from "./analyze.js";
+export {
+  DEFAULT_NOTE_POLICY,
+  isNotePolicy,
+  bundleRowIds,
+  disableNotePlugins,
+} from "./plugin-disable.js";
+export type { NotePolicy, DisableOutcome, DisableOptions } from "./plugin-disable.js";
 export { planRestoreFromGist, planBackupNow, pendingPlans } from "./operations.js";
 export {
   readMissing,
@@ -145,6 +154,8 @@ interface RestoreSummary {
   files: number;
   installed: number;
   skipped: number;
+  /** Note plugins that were installed but left disabled. */
+  disabled: number;
   durationMs: number;
   message: string;
 }
@@ -169,6 +180,8 @@ interface RestoreProgressState {
   /** When each stage started; parallel to `stages`, not sent to the client. */
   starts: number[];
   counters: RestoreCounters | null;
+  /** Per-plugin checklist shown as category tabs while the restore runs. */
+  plugins: RestorePluginItem[];
   /** Human-readable log, for the details panel. */
   lines: string[];
   /** pnpm's own output when the install failed. */
@@ -213,6 +226,7 @@ function resetRestoreProgress(): RestoreProgressState {
     stages,
     starts: RESTORE_STAGES.map(() => now),
     counters: null,
+    plugins: [],
     lines: [],
     stderr: [],
     summary: null,
@@ -229,6 +243,7 @@ let restoreProgress: RestoreProgressState = {
   stages: RESTORE_STAGES.map((s) => ({ ...s, status: "pending" as StageStatus, detail: "", ms: null })),
   starts: RESTORE_STAGES.map(() => 0),
   counters: null,
+  plugins: [],
   lines: [],
   stderr: [],
   summary: null,
@@ -241,6 +256,7 @@ function restoreStateSnapshot(): RestoreProgressState {
     stages: restoreProgress.stages.map((s) => ({ ...s })),
     starts: [...restoreProgress.starts],
     counters: restoreProgress.counters ? { ...restoreProgress.counters } : null,
+    plugins: restoreProgress.plugins.map((p) => ({ ...p })),
     lines: [...restoreProgress.lines],
     stderr: [...restoreProgress.stderr],
     summary: restoreProgress.summary ? { ...restoreProgress.summary } : null,
@@ -275,6 +291,9 @@ function applyRestoreProgress(p: RestoreProgressEvent): void {
   state.updatedAt = Date.now();
   state.seq += 1;
   switch (p.phase) {
+    case "planned":
+      state.plugins = p.plugins.map((item) => ({ ...item }));
+      return;
     case "fetch":
       pushLine(state, "正在下载备份…");
       return;
@@ -293,7 +312,7 @@ function applyRestoreProgress(p: RestoreProgressEvent): void {
       state.stages[2].detail = `${p.restored} 个文件${p.skipped > 0 ? `，跳过 ${p.skipped}` : ""}`;
       pushLine(state, `已写入 ${p.restored} 个文件${p.skipped > 0 ? `（跳过 ${p.skipped} 个本机记录）` : ""}`);
       return;
-    case "probe":
+    case "probe": {
       advanceTo(state, 4);
       state.stages[3].detail = p.missing.length > 0 ? `需装 ${p.missing.length} 个` : "均已安装";
       pushLine(
@@ -302,25 +321,44 @@ function applyRestoreProgress(p: RestoreProgressEvent): void {
           ? `需安装 ${p.missing.length} 个插件：${p.missing.join("、")}`
           : "依赖均已安装",
       );
+      const missing = new Set(p.missing);
+      for (const item of state.plugins) {
+        if (item.category === "skip") item.status = "skipped";
+        else if (item.category === "host") item.status = "present";
+        else item.status = missing.has(item.name) ? "pending" : "present";
+      }
       return;
-    case "install-all":
+    }
+    case "install-all": {
       advanceTo(state, 4);
       state.counters = null;
+      for (const item of state.plugins) {
+        if (item.status === "pending") item.status = "running";
+      }
       pushLine(state, "正在安装依赖…");
       return;
+    }
     case "install-count":
       // Counts are packages, not plugins — one plugin pulls dozens — so they
       // stay counters rather than becoming a percentage.
       state.counters = { resolved: p.resolved, reused: p.reused, added: p.added };
       return;
-    case "install-one":
+    case "install-one": {
       state.counters = null;
       state.stages[4].detail = `${p.index}/${p.total}`;
       pushLine(state, `正在安装 ${p.name}（${p.index}/${p.total}）…`);
+      for (const item of state.plugins) {
+        if (item.name === p.name) item.status = "running";
+      }
       return;
-    case "done-one":
+    }
+    case "done-one": {
+      for (const item of state.plugins) {
+        if (item.name === p.name) item.status = p.ok ? "ok" : "failed";
+      }
       pushLine(state, `${p.name} ${p.ok ? "✓ 安装成功" : "✗ 安装失败"}`);
       return;
+    }
     case "boot": {
       advanceTo(state, 5);
       const boot = state.stages[5];
@@ -382,11 +420,71 @@ function finishRestoreProgress(result: Record<string, unknown>, startedAt: numbe
     failed.detail = reason.length > 40 ? `${reason.slice(0, 40)}…` : reason;
     state.lines.push(`恢复失败：${reason}`);
   }
+  // Close the per-plugin checklist from the restore's own report. Names in
+  // installedNames succeeded; names in prunedNames were dropped after failing.
+  // Anything still pending on a successful run was already present on disk,
+  // while a failed run leaves untouched rows honest about never being reached.
+  const installedSet = new Set(
+    Array.isArray(result.installedNames)
+      ? result.installedNames.filter((name): name is string => typeof name === "string")
+      : [],
+  );
+  const prunedSet = new Set(
+    Array.isArray(result.prunedNames)
+      ? result.prunedNames.filter((name): name is string => typeof name === "string")
+      : [],
+  );
+  const disabledSet = new Set(
+    Array.isArray(result.disabledPlugins)
+      ? result.disabledPlugins.filter((name): name is string => typeof name === "string")
+      : [],
+  );
+  for (const item of state.plugins) {
+    if (item.category === "skip") {
+      item.status = "skipped";
+      continue;
+    }
+    if (item.category === "host") {
+      item.status = "present";
+      continue;
+    }
+    if (disabledSet.has(item.name)) {
+      item.status = "disabled";
+      continue;
+    }
+    if (installedSet.has(item.name)) {
+      item.status = "ok";
+      continue;
+    }
+    if (prunedSet.has(item.name)) {
+      item.status = "failed";
+      continue;
+    }
+    if (ok) {
+      if (result.installOk === false) {
+        // The dependency install did not finish. A row that was mid-flight is
+        // the one that failed; rows still queued were never reached.
+        if (item.status === "running") item.status = "failed";
+        else if (item.status === "pending" || item.status === "unknown") item.status = "unreached";
+      } else if (item.status === "pending" || item.status === "running" || item.status === "unknown") {
+        item.status = "present";
+      }
+    } else if (item.status === "running") {
+      item.status = "failed";
+    } else if (item.status === "pending" && result.installOk === false) {
+      item.status = "failed";
+    } else if (item.status === "pending" || item.status === "unknown") {
+      // The run stopped before this plugin was reached: say so instead of
+      // leaving a "pending" row that reads like it is still queued.
+      item.status = "unreached";
+    }
+  }
   state.summary = {
     ok,
     files: typeof result.restored === "number" ? result.restored : 0,
     installed: Array.isArray(result.installedNames) ? result.installedNames.length : 0,
     skipped: Array.isArray(result.sessionLocalSkipped) ? result.sessionLocalSkipped.length : 0,
+    disabled: Array.isArray(result.disabledPlugins) ? result.disabledPlugins.length : 0,
     durationMs: now - startedAt,
     message:
       typeof result.message === "string"
@@ -723,7 +821,9 @@ async function apply(ctx: any, rawConfig: any) {
           }
         } else if (action === "planRestore") {
           // Read-only advice for restoring a gist. Same token/parse/validation
-          // gates as the real restore; nothing is written.
+          // gates as the real restore; nothing is written. The note policy rides
+          // along because it is part of the plan the user will accept.
+          const notePolicy = isNotePolicy(body.notePolicy) ? body.notePolicy : DEFAULT_NOTE_POLICY;
           try {
             sendJson(
               response,
@@ -732,6 +832,8 @@ async function apply(ctx: any, rawConfig: any) {
                 readBackupConfig(),
                 apiHost,
                 typeof body.gist === "string" ? body.gist : "",
+                undefined,
+                notePolicy,
               ),
             );
           } catch (error) {
@@ -763,6 +865,7 @@ async function apply(ctx: any, rawConfig: any) {
                 body.compat === true,
                 undefined,
                 typeof body.planId === "string" ? body.planId : undefined,
+                isNotePolicy(body.notePolicy) ? body.notePolicy : DEFAULT_NOTE_POLICY,
               )) as Record<string, unknown>;
             } catch (error) {
               // A throw would leave `active` stuck at true, which the client

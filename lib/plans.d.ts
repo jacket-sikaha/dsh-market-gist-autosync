@@ -52,5 +52,9 @@ export declare class PlanStore {
 }
 /** Fingerprint of everything a backup advice depends on: host version + profile manifest. */
 export declare function backupPlanFingerprint(files: FileEntry[], hostVersion: string | null): string;
-/** Fingerprint of everything a restore advice depends on: host version + the exact Gist content shown. */
-export declare function restorePlanFingerprint(content: string, hostVersion: string | null): string;
+/**
+ * Fingerprint of everything a restore advice depends on: host version, the
+ * exact Gist content shown, and the note policy the card was displaying —
+ * the user consented to that three-way choice, not just the item list.
+ */
+export declare function restorePlanFingerprint(content: string, hostVersion: string | null, notePolicy?: 'skip' | 'disable' | 'enable'): string;

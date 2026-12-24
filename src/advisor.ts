@@ -33,6 +33,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { findDshInstallDir } from './analyze.js'
+import type { NotePolicy } from './plugin-disable.js'
 import { profileRoot } from './config.js'
 import type { FileEntry } from './backup.js'
 import { compareSemver, isSemver, satisfiesRange } from './semver.js'
@@ -76,6 +77,8 @@ export interface Advice {
   headline: string
   /** Second sentence: what it means / what happens to the local machine. */
   sub: string
+  /** Restore only: the note policy the plan was made with. */
+  notePolicy?: NotePolicy
 }
 
 /**
@@ -94,6 +97,11 @@ export interface AdviceOptions {
   fetcher?: PackumentFetcher
   /** Profile directory used to read installed plugin manifests (backup mode). */
   profileDir?: string
+  /**
+   * What the restore will do with note rows. Only set on the restore path;
+   * backup advice is unaffected and old callers/tests keep their wording.
+   */
+  notePolicy?: NotePolicy
 }
 
 type Json = Record<string, unknown>
@@ -551,6 +559,11 @@ export async function planRestore(
   void backup
   const hostVersion = opts.hostVersion !== undefined ? opts.hostVersion : detectHostVersion()
   const mode = 'restore' as const
+  // Only an explicit policy is surfaced on the advice. Old callers (and the
+  // advisor tests) keep the previous shape and wording; the restore path,
+  // which always knows the policy the user chose, gets it echoed back so the
+  // client card and the executed plan cannot disagree.
+  const notePolicy = opts.notePolicy
   const finish = (status: AdviceStatus, items: AdviceItem[], headline: string, sub: string): Advice => ({
     mode,
     status,
@@ -559,6 +572,7 @@ export async function planRestore(
     counts: countActions(items),
     headline,
     sub,
+    ...(notePolicy !== undefined ? { notePolicy } : {}),
   })
   if (plugins.length === 0) return finish('no_plugins', [], '这份备份里没有记录插件版本。', '只恢复配置文件，不动这台电脑上的插件。')
   if (hostVersion === null || !isSemver(hostVersion)) {
@@ -720,8 +734,13 @@ export function applyBackupAdvice(files: FileEntry[], advice: Advice): FileEntry
   })
 }
 
-/** Transform the backup being restored: pin switched versions, drop skipped plugins. */
-export function applyRestoreAdvice(files: FileEntry[], advice: Advice): FileEntry[] {
+/**
+ * Transform the backup being restored: pin switched versions, drop skipped
+ * plugins. With notePolicy 'skip' the note rows are dropped the same way a
+ * skip row is; the other policies keep them — 'disable' turns them off after
+ * install instead of mangling the manifest.
+ */
+export function applyRestoreAdvice(files: FileEntry[], advice: Advice, notePolicy?: NotePolicy): FileEntry[] {
   return files.map((file) => {
     if (file.path !== 'package.json' || !isRecord(file.json)) return file
     const json = structuredClone(file.json) as Json
@@ -732,7 +751,7 @@ export function applyRestoreAdvice(files: FileEntry[], advice: Advice): FileEntr
     for (const item of advice.items) {
       if (item.action === 'switch' && item.to !== undefined) {
         if (deps && Object.hasOwn(deps, item.name)) deps[item.name] = item.to
-      } else if (item.action === 'skip') {
+      } else if (item.action === 'skip' || (item.action === 'note' && notePolicy === 'skip')) {
         if (deps) delete deps[item.name]
         if (bundles) bundles = bundles.filter((b) => b !== item.name)
       }

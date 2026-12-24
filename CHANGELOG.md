@@ -2,6 +2,26 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.3.3] - 2026-12-24
+
+### 新增
+
+- **note（需要留意）插件恢复改为三选一**：恢复卡片对需要留意的插件提供「先跳过不装」「装好但先禁用（默认，最保守）」「照原样启用」三种处理，默认装好但不启用。选择进入 `restorePlanFingerprint`（新增 `notePolicy` 字段），改了选择后旧计划不再被接受，卡片上的选择和实际执行的计划一致。
+- **`src/plugin-disable.ts`（新）**：装完后按安装包的 `dsh.bundle.patch` 取 row id（与 dsh-plugin-manager 的 `declaredRows` 同款：`composeEntries` / `flatten`，只保留 `id`、`name` 为字符串且 `group !== true` 的行），再用 YAML 文档 API 往 profile 的 `cordis.patch.yml` 写官方同形的纯开关行 `{ id, disabled: true }`；已有同 id 的纯开关行只把 `disabled` 置 `true`，重复执行不叠加。取不到 row id、包没有 `dsh.bundle`、或命中管理类 bundle（`PROTECTED_PLUGINS` / management-required）时不硬写，降级为只从 `dsh.profile.bundles` 移除并保留依赖，在恢复结果里逐个说明原因。
+- **恢复进度带逐插件清单**：`RestoreProgressEvent` 新增 `planned` 阶段下发插件列表与类别，安装阶段逐项更新状态；`RestoreSummary` 新增 `disabled` 计数。
+- 新增导出 `DEFAULT_NOTE_POLICY`、`isNotePolicy`、`bundleRowIds`、`disableNotePlugins` 与 `NotePolicy` / `DisableOutcome` / `DisableOptions` 类型；`resolvePackageDir`（`src/analyze.ts`）改为导出供复用。
+
+### 变更
+
+- **恢复卡片 UX**：恢复进度区拆成「类别 Tab（全部 / 原样恢复 / 换版本 / 先跳过 / 随 DSH 提供 / 需要留意 / 其他，带数量）+ 固定高度的插件清单（`height: clamp(180px, 32vh, 260px)`，只滚清单本身，整张卡片不跟着滚）」，每项显示自己的状态（待装 / 安装中 / 已装好 / 已跳过 / 已装但禁用等）；Tab 支持左右方向键切换。
+- `applyRestoreAdvice(files, advice, notePolicy?)`：`notePolicy === 'skip'` 时 note 行按 skip 处理（删依赖 + 从 bundles 移除）；`disable` / `enable` 保留清单，由装完后的禁用步骤或原样启用处理。
+- `planRestore` 的 `AdviceOptions.notePolicy` 会回显到 `Advice.notePolicy`；恢复结果文案把「安装但先禁用 N 个（名单）」计入已处理插件，并逐个列出降级或跳过的原因。
+
+### 测试
+
+- 新增 `scripts/itest-note-policy.mjs`（80 项断言）：三选一与计划指纹、row id 提取、纯开关行的写入 / 幂等 / 已有行、降级路径、管理类保护、`applyRestoreAdvice` 各策略。
+- 全部 20 个 `itest-*.mjs` 通过；`smoke-apply.mjs` 在清掉 `DSH_GITHUB_TOKEN` 的 shell 里通过（该脚本假设未配置 token）；真实 profile 副本上验证禁用 → 在插件页重新启用可逐字节还原，真实 `~/.dsh/profiles/desktop/cordis.patch.yml` 未被改动。
+
 ## [0.3.2] - 2026-12-22
 
 ### 新增

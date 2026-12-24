@@ -343,6 +343,35 @@ window.__ModuleLoader__.load({
       ".gmp-stamp{position:absolute;right:18px;top:16px;width:52px;height:52px;border:2px solid currentColor;border-radius:7px;color:var(--gmp-accent);display:flex;align-items:center;justify-content:center;font-family:\"Noto Serif SC\",\"Songti SC\",serif;font-weight:700;font-size:13px;letter-spacing:.04em;writing-mode:vertical-rl;transform:rotate(5deg);animation:gmp-stamp-in .4s cubic-bezier(.2,1.4,.4,1) both;pointer-events:none;opacity:.9;box-shadow:inset 0 0 0 1px var(--gmp-card),inset 0 0 0 2.5px currentColor;z-index:2}",
       ".gmp-stamp.muted{color:var(--gmp-ink-3)}",
       ".gmp-linkbtn{appearance:none;background:none;border:none;padding:0;color:var(--gmp-accent);font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}",
+      ".gmp-rp-plugins{margin-top:10px;padding-top:6px;border-top:1px dashed var(--gmp-line)}",
+      ".gmp-tabs{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--gmp-line);scrollbar-width:thin}",
+      ".gmp-tab{appearance:none;background:none;border:none;border-bottom:2px solid transparent;margin-bottom:-1px;padding:5px 8px 6px;font-size:12px;color:var(--gmp-ink-2);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;border-radius:4px 4px 0 0}",
+      ".gmp-tab:hover{color:var(--gmp-ink);background:var(--gmp-chip)}",
+      ".gmp-tab[aria-selected=\"true\"]{color:var(--gmp-ink);font-weight:600;border-bottom-color:var(--gmp-accent)}",
+      ".gmp-tab:focus-visible{outline:2px solid var(--gmp-accent);outline-offset:-2px}",
+      ".gmp-tab-count{font-family:\"Cascadia Mono\",\"JetBrains Mono\",Consolas,monospace;font-size:10.5px;color:var(--gmp-ink-3);font-weight:500}",
+      ".gmp-plugin-list{height:clamp(180px,32vh,260px);overflow-y:auto;overscroll-behavior:contain;margin-top:2px;padding:2px 4px 2px 0;outline:none}",
+      ".gmp-plugin-list:focus-visible{outline:2px solid var(--gmp-accent);outline-offset:2px;border-radius:4px}",
+      ".gmp-plugin-row{display:flex;align-items:flex-start;gap:8px;padding:6px 2px;border-bottom:1px solid var(--gmp-line)}",
+      ".gmp-plugin-row:last-child{border-bottom:none}",
+      ".gmp-plugin-main{flex:1;min-width:0}",
+      ".gmp-plugin-name{font-size:12.5px;font-weight:600;color:var(--gmp-ink);word-break:break-word;line-height:1.5}",
+      ".gmp-plugin-meta{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:2px}",
+      ".gmp-plugin-reason{font-size:11.5px;line-height:1.55;color:var(--gmp-ink-3);margin:2px 0 0}",
+      ".gmp-pstatus{flex:none;font-size:10.5px;font-weight:600;line-height:1.5;padding:1px 6px;border-radius:4px;white-space:nowrap}",
+      ".gmp-pstatus-ok,.gmp-pstatus-present{color:var(--gmp-moss);background:var(--gmp-tint-moss)}",
+      ".gmp-pstatus-running{color:var(--gmp-accent);background:var(--gmp-tint)}",
+      ".gmp-pstatus-failed{color:var(--gmp-btn-fg);background:var(--gmp-accent)}",
+      ".gmp-pstatus-pending,.gmp-pstatus-skipped,.gmp-pstatus-unknown,.gmp-pstatus-unreached{color:var(--gmp-ink-3);background:var(--gmp-chip)}",
+      ".gmp-pstatus-disabled{color:var(--gmp-amber);background:var(--gmp-tint-warn)}",
+      ".gmp-policy{margin-top:12px;padding:10px 12px;border:1px solid var(--gmp-line);border-radius:8px;background:var(--gmp-chip)}",
+      ".gmp-policy-title{font-size:12px;font-weight:600;color:var(--gmp-ink-2);margin:0 0 6px}",
+      ".gmp-policy-options{display:flex;flex-wrap:wrap;gap:6px 14px}",
+      ".gmp-policy-option{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--gmp-ink-2);cursor:pointer;padding:2px 0}",
+      ".gmp-policy-option input{accent-color:var(--gmp-accent);margin:0}",
+      ".gmp-policy-option:has(input:focus-visible){outline:2px solid var(--gmp-accent);outline-offset:2px;border-radius:4px}",
+      ".gmp-policy-option:has(input:checked){color:var(--gmp-ink);font-weight:600}",
+      ".gmp-policy-hint{margin:6px 0 0;font-size:11.5px;line-height:1.6;color:var(--gmp-ink-3)}",
       "@keyframes gmp-backdrop-in{from{opacity:0}to{opacity:1}}",
       "@keyframes gmp-card-in{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}",
       "@keyframes gmp-rise{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}",
@@ -351,6 +380,7 @@ window.__ModuleLoader__.load({
       "@keyframes gmp-spin{to{transform:rotate(360deg)}}",
       "@keyframes gmp-slide{from{transform:translateX(-100%)}to{transform:translateX(300%)}}",
       "@media (max-width:720px){.gmp-root{padding:12px 12px 16px}.gmp-advisor-backdrop{padding:12px}.gmp-card{padding:16px 16px 12px}.gmp-card.has-stamp .gmp-card-lead{padding-right:60px}.gmp-stamp{width:44px;height:44px;font-size:12px;right:14px;top:14px}.gmp-row{grid-template-columns:1fr;row-gap:3px}.gmp-more .gmp-hint{display:none}.gmp-actions .gmp-btn{flex:1 1 auto}}",
+      "@media (max-width:720px){.gmp-plugin-list{height:clamp(150px,26vh,210px)}.gmp-policy-options{flex-direction:column;gap:4px}}",
       "@media (prefers-reduced-motion:reduce){.gmp-advisor-backdrop,.gmp-card,.gmp-details-in,.gmp-row,.gmp-stamp{animation:none}.gmp-spinner{animation-duration:2s}}",
     ].join("\n");
 
@@ -378,7 +408,7 @@ window.__ModuleLoader__.load({
         skip: ["先跳过", "已发布的版本里没有声明支持这台 DSH 的"],
         host: ["随 DSH 提供", "由 DSH 自带，不用另装"],
         keep: ["原样恢复", "声明支持这台 DSH，版本不动"],
-        note: ["需要留意", "照备份原样恢复，启动时由 DSH 再检查"],
+        note: ["需要留意", "仓库没法核对的插件，按你选的方式处理"],
       },
     };
     var GMP_TONE = { switch: "switch", skip: "skip", host: "ok", keep: "ok", note: "warn" };
@@ -404,6 +434,7 @@ window.__ModuleLoader__.load({
       var restorable = versioned - (counts.skip || 0) - (counts.note || 0);
       var changes = (counts.switch || 0) + (counts.skip || 0);
       var isWorking = phase === "working";
+      var policyPending = props.policyPending === true;
       var primaryLabel = "";
       if (isWorking) {
         primaryLabel = mode === "backup" ? "正在备份…" : "正在恢复…";
@@ -458,7 +489,7 @@ window.__ModuleLoader__.load({
         if (dialogRef.current) dialogRef.current.focus({ preventScroll: true });
         return function () {
           document.body.style.overflow = previousOverflow;
-          if (opener && typeof opener.focus === "function") {
+          if (opener && typeof opener.focus === "function" && !opener.disabled) {
             try { opener.focus({ preventScroll: true }); } catch (e) {}
           }
         };
@@ -518,11 +549,52 @@ window.__ModuleLoader__.load({
       } else {
         actions = React.createElement("div", { className: "gmp-actions" },
           React.createElement("button", {
-            type: "button", className: "gmp-btn gmp-btn-primary", disabled: isWorking, onClick: props.onAccept,
+            type: "button", className: "gmp-btn gmp-btn-primary", disabled: isWorking || policyPending, onClick: props.onAccept,
           },
             isWorking ? React.createElement("span", { className: "gmp-spinner" }) : null,
-            isWorking ? primaryLabel : (props.busy ? "请稍候…" : primaryLabel)),
+            isWorking ? primaryLabel : (policyPending ? "正在按新的处理方式重新核对…" : (props.busy ? "请稍候…" : primaryLabel))),
           isWorking ? null : React.createElement("button", { type: "button", className: "gmp-btn gmp-btn-ghost", onClick: props.onCancel }, "取消"));
+      }
+
+      var policy = null;
+      if (mode === "restore" && counts.note > 0 && typeof props.notePolicy === "string") {
+        var policyMeta = [
+          { value: "disable", label: "装好但先禁用", hint: "先按备份装上，不启用；确认没问题后在插件页打开" },
+          { value: "skip", label: "先跳过不装", hint: "不装这些插件，也不写进启动清单" },
+          { value: "enable", label: "照原样启用", hint: "按备份原样安装并启用，风险自己确认" },
+        ];
+        var currentPolicy = props.notePolicy;
+        var policyHint = "";
+        for (var pi = 0; pi < policyMeta.length; pi++) {
+          if (policyMeta[pi].value === currentPolicy) policyHint = policyMeta[pi].hint;
+        }
+        policy = React.createElement(
+          "fieldset",
+          { className: "gmp-policy" },
+          React.createElement("legend", { className: "gmp-policy-title" }, "没法核对的 " + counts.note + " 个插件，恢复时怎么处理？"),
+          React.createElement(
+            "div",
+            { className: "gmp-policy-options", role: "radiogroup", "aria-label": "没法核对的插件的处理方式" },
+            policyMeta.map(function (opt) {
+              return React.createElement(
+                "label",
+                { key: opt.value, className: "gmp-policy-option" },
+                React.createElement("input", {
+                  type: "radio",
+                  name: "gmp-note-policy",
+                  value: opt.value,
+                  checked: currentPolicy === opt.value,
+                  disabled: isWorking || policyPending,
+                  onChange: function (e) {
+                    if (typeof props.onNotePolicyChange === "function") props.onNotePolicyChange(e.target.value);
+                  },
+                }),
+                opt.label,
+              );
+            }),
+          ),
+          React.createElement("p", { className: "gmp-policy-hint" }, policyHint + (policyPending ? "（正在按新选择重新核对…）" : "")),
+        );
       }
 
       var details = null;
@@ -578,6 +650,7 @@ window.__ModuleLoader__.load({
             React.createElement("div", { className: "gmp-eyebrow" }, React.createElement("i"), eyebrow),
             React.createElement("div", { className: "gmp-h", id: "gmp-advisor-title", role: "heading", "aria-level": 3 }, highlightNums(headline)),
             React.createElement("p", { className: "gmp-sub", id: "gmp-advisor-sub" }, highlightNums(sub)),
+            policy,
             actions),
           stamp ? React.createElement("div", { className: "gmp-stamp" + (phase === "cancelled" ? " muted" : ""), "aria-hidden": "true" }, stamp) : null,
           total > 0 ? React.createElement("button", {
@@ -842,6 +915,42 @@ window.__ModuleLoader__.load({
     var STAGE_COLOR = { ok: "var(--gmp-moss)", fail: "var(--gmp-accent)", running: "var(--gmp-accent)", pending: "var(--gmp-ink-3)" };
     var BAR_KEYFRAMES =
       "@keyframes gba-indeterminate{0%{transform:translateX(-120%)}100%{transform:translateX(320%)}}";
+    var PLUGIN_TABS = [
+      { key: "all", label: "全部" },
+      { key: "keep", label: "原样恢复" },
+      { key: "switch", label: "换版本" },
+      { key: "skip", label: "先跳过" },
+      { key: "host", label: "随 DSH 提供" },
+      { key: "note", label: "需要留意" },
+      { key: "unknown", label: "其他" },
+    ];
+    var PLUGIN_STATUS_LABEL = {
+      pending: "待处理",
+      running: "安装中",
+      ok: "已恢复",
+      failed: "失败",
+      skipped: "已跳过",
+      present: "已存在",
+      unknown: "待核对",
+      unreached: "未执行",
+      disabled: "已装但禁用",
+    };
+    function pluginsFromAdvice(advice) {
+      if (!advice || !Array.isArray(advice.items)) return [];
+      return advice.items.map(function (it) {
+        var host = it.action === "keep" && it.host === true;
+        var out = {
+          name: it.name,
+          category: host ? "host" : it.action || "unknown",
+          status: host ? "present" : it.action === "skip" ? "skipped" : "unknown",
+        };
+        if (typeof it.from === "string" && it.from !== "") out.from = it.from;
+        if (typeof it.to === "string" && it.to !== "") out.to = it.to;
+        if (typeof it.title === "string" && it.title !== "") out.title = it.title;
+        if (typeof it.reason === "string" && it.reason !== "") out.reason = it.reason;
+        return out;
+      });
+    }
 
     // 慢路径按插件推进，能给出确定比例；快路径只知道包数，退回不确定条。
     function stageRatio(stages) {
@@ -886,6 +995,41 @@ window.__ModuleLoader__.load({
       var ratio = stageRatio(stages);
       var logLines = Array.isArray(p.lines) ? p.lines : [];
       var stderr = Array.isArray(p.stderr) ? p.stderr : [];
+      var plugins =
+        Array.isArray(p.plugins) && p.plugins.length > 0
+          ? p.plugins
+          : pluginsFromAdvice(props.advice);
+      var tabState = React.useState("all");
+      var activeTab = tabState[0];
+      var setActiveTab = tabState[1];
+      var tabCounts = {};
+      for (var pi = 0; pi < plugins.length; pi++) {
+        var pcat = plugins[pi].category || "unknown";
+        tabCounts[pcat] = (tabCounts[pcat] || 0) + 1;
+      }
+      var tabDefs = [];
+      if (plugins.length > 0) {
+        tabDefs.push({ key: "all", label: "全部", count: plugins.length });
+        for (var ti = 0; ti < PLUGIN_TABS.length; ti++) {
+          var tabDef = PLUGIN_TABS[ti];
+          if (tabDef.key !== "all" && tabCounts[tabDef.key] > 0) {
+            tabDefs.push({ key: tabDef.key, label: tabDef.label, count: tabCounts[tabDef.key] });
+          }
+        }
+      }
+      var effectiveTab = "all";
+      for (var ei = 0; ei < tabDefs.length; ei++) {
+        if (tabDefs[ei].key === activeTab) {
+          effectiveTab = activeTab;
+          break;
+        }
+      }
+      var visiblePlugins =
+        effectiveTab === "all"
+          ? plugins
+          : plugins.filter(function (item) {
+              return (item.category || "unknown") === effectiveTab;
+            });
       var showStages = !finished || props.open;
 
       var logRef = React.useRef(null);
@@ -895,6 +1039,22 @@ window.__ModuleLoader__.load({
           if (el) el.scrollTop = el.scrollHeight;
         },
         [logLines.length, props.open],
+      );
+
+      // Reset the inner scroll only when the visible list is a different list:
+      // another tab, or a second "planned" event that recategorises rows. A
+      // status-only update (same names and categories) keeps the reader's place.
+      var listSignature = effectiveTab;
+      for (var si = 0; si < visiblePlugins.length; si++) {
+        listSignature += "|" + visiblePlugins[si].name + ":" + (visiblePlugins[si].category || "unknown");
+      }
+      var listRef = React.useRef(null);
+      React.useEffect(
+        function () {
+          var el = listRef.current;
+          if (el) el.scrollTop = 0;
+        },
+        [listSignature],
       );
 
       var barInner = { height: "100%", borderRadius: 2, background: tone };
@@ -914,9 +1074,127 @@ window.__ModuleLoader__.load({
             summary.files +
             " 个文件" +
             (summary.installed ? "，安装 " + summary.installed + " 个插件" : "") +
-            (summary.skipped ? "，跳过 " + summary.skipped + " 个本机记录" : "")
+            (summary.skipped ? "，跳过 " + summary.skipped + " 个本机记录" : "") +
+            (summary.disabled ? "，" + summary.disabled + " 个先装好但禁用" : "")
           : summary.message || "恢复失败"
         : "";
+
+      function onTabKeyDown(e) {
+        if (tabDefs.length === 0) return;
+        var keys = tabDefs.map(function (d) {
+          return d.key;
+        });
+        var idx = keys.indexOf(effectiveTab);
+        if (idx < 0) idx = 0;
+        var next = -1;
+        if (e.key === "ArrowRight") next = (idx + 1) % keys.length;
+        else if (e.key === "ArrowLeft") next = (idx - 1 + keys.length) % keys.length;
+        else if (e.key === "Home") next = 0;
+        else if (e.key === "End") next = keys.length - 1;
+        if (next < 0) return;
+        e.preventDefault();
+        var key = keys[next];
+        setActiveTab(key);
+        try {
+          var el = document.getElementById("gmp-ptab-" + key);
+          if (el) el.focus();
+        } catch (_) {}
+      }
+
+      function pluginRow(it) {
+        var cat = it.category || "unknown";
+        var status = it.status || "unknown";
+        var from = typeof it.from === "string" ? it.from : "";
+        var to = typeof it.to === "string" ? it.to : "";
+        var verNodes = [];
+        if (cat !== "host" && from) {
+          if (cat === "switch" && to && to !== from) {
+            verNodes.push(React.createElement("span", { key: "from", className: "gmp-ver gmp-ver-old" }, from));
+            verNodes.push(React.createElement("span", { key: "arrow", className: "gmp-ver-arrow" }, "→"));
+            verNodes.push(React.createElement("span", { key: "to", className: "gmp-ver gmp-ver-new" }, to));
+          } else if (cat === "skip") {
+            verNodes.push(React.createElement("span", { key: "from", className: "gmp-ver gmp-ver-old" }, from));
+          } else if (cat === "note") {
+            verNodes.push(React.createElement("span", { key: "from", className: "gmp-ver gmp-ver-warn" }, from));
+          } else {
+            verNodes.push(React.createElement("span", { key: "from", className: "gmp-ver gmp-ver-same" }, from));
+          }
+        }
+        var reason =
+          typeof it.reason === "string" && it.reason
+            ? it.reason
+            : typeof it.title === "string"
+              ? it.title
+              : "";
+        var badge = cat === "host" ? "随 DSH 提供" : PLUGIN_STATUS_LABEL[status] || "";
+        return React.createElement(
+          "div",
+          { key: it.name, className: "gmp-plugin-row" },
+          React.createElement(
+            "div",
+            { className: "gmp-plugin-main" },
+            React.createElement("div", { className: "gmp-plugin-name" }, it.name),
+            verNodes.length > 0
+              ? React.createElement("div", { className: "gmp-plugin-meta" }, verNodes)
+              : null,
+            reason ? React.createElement("p", { className: "gmp-plugin-reason" }, reason) : null,
+          ),
+          badge
+            ? React.createElement("span", { className: "gmp-pstatus gmp-pstatus-" + status }, badge)
+            : null,
+        );
+      }
+
+      function renderPluginPanel() {
+        if (tabDefs.length === 0) return null;
+        var tabButtons = tabDefs.map(function (t) {
+          var selected = t.key === effectiveTab;
+          return React.createElement(
+            "button",
+            {
+              key: t.key,
+              type: "button",
+              role: "tab",
+              id: "gmp-ptab-" + t.key,
+              "aria-selected": selected ? "true" : "false",
+              "aria-controls": "gmp-ppanel",
+              tabIndex: selected ? 0 : -1,
+              className: "gmp-tab",
+              onClick: function () {
+                setActiveTab(t.key);
+              },
+            },
+            t.label,
+            React.createElement("span", { className: "gmp-tab-count" }, String(t.count)),
+          );
+        });
+        return React.createElement(
+          "div",
+          { className: "gmp-rp-plugins" },
+          React.createElement(
+            "div",
+            {
+              role: "tablist",
+              "aria-label": "按类别查看插件",
+              className: "gmp-tabs",
+              onKeyDown: onTabKeyDown,
+            },
+            tabButtons,
+          ),
+          React.createElement(
+            "div",
+            {
+              ref: listRef,
+              role: "tabpanel",
+              id: "gmp-ppanel",
+              "aria-labelledby": "gmp-ptab-" + effectiveTab,
+              tabIndex: 0,
+              className: "gmp-plugin-list",
+            },
+            visiblePlugins.map(pluginRow),
+          ),
+        );
+      }
 
       function stageRow(st) {
         return React.createElement(
@@ -1064,6 +1342,7 @@ window.__ModuleLoader__.load({
         showStages
           ? React.createElement("div", { style: { marginTop: 6 } }, stages.map(stageRow))
           : null,
+        showStages ? renderPluginPanel() : null,
         props.open
           ? React.createElement(
               "div",
@@ -1306,6 +1585,10 @@ window.__ModuleLoader__.load({
         nextRunAt: null,
         // 版本建议卡片：{ mode:"backup"|"restore", phase:"suggest"|"working"|"done"|"cancelled", advice, gist, resultText }
         advisor: null,
+        // 恢复时没法核对插件的处理方式：disable（默认）| skip | enable
+        notePolicy: "disable",
+        // 换了处理方式、正在按新选择重新核对建议（期间锁住选项和主按钮）
+        policyPending: false,
         // 未恢复插件清单（missing.json）：[{ name, spec?, reason, since, attemptedAt? }]
         missing: [],
         // 一键装回进行中
@@ -1617,14 +1900,23 @@ window.__ModuleLoader__.load({
 
       // 先问一问：这台 DSH 上，哪些插件能原样带走、哪些该换版本或先不带。
       // 只读：不上传、不改本机任何东西。拿到建议后由用户决定接受或取消。
-      function requestPlan(mode, gistValue) {
+      // 每次请求编一个号：只认最后一次请求的响应。快速连点处理方式时，
+      // 先发后到的旧建议不会把新选择对应的建议盖回去。
+      var planSeq = React.useRef(0);
+
+      function requestPlan(mode, gistValue, policyOverride) {
         // 按钮马上会因 busy 变禁用并丢焦点，先把点击时的它记下来
         advisorOpener.current = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+        var seq = ++planSeq.current;
         setState({ busy: true });
-        var extra = mode === "backup" ? {} : { gist: gistValue };
+        // policyOverride 必须优先：changeNotePolicy 刚 setState 完，这一次渲染里的
+        // state[0].notePolicy 还是旧值，拿它去算计划指纹，用户确认时就会 plan_stale。
+        var policy = policyOverride !== undefined ? policyOverride : state[0].notePolicy;
+        var extra = mode === "backup" ? {} : { gist: gistValue, notePolicy: policy };
         rpc(mode === "backup" ? "planBackup" : "planRestore", extra)
           .then(function (r) {
-            setState({ busy: false });
+            if (seq !== planSeq.current) return;
+            setState({ busy: false, policyPending: false });
             if (r && r.ok && r.advice) {
               setState({
                 advisor: { mode: mode, phase: "suggest", advice: r.advice, planId: r.planId || null, gist: gistValue, resultText: "" },
@@ -1634,7 +1926,8 @@ window.__ModuleLoader__.load({
             }
           })
           .catch(function (e) {
-            setState({ busy: false });
+            if (seq !== planSeq.current) return;
+            setState({ busy: false, policyPending: false });
             showMessage({ ok: false, error: String((e && e.message) || e) });
           });
       }
@@ -1656,7 +1949,9 @@ window.__ModuleLoader__.load({
       function cancelAdvisor() {
         var a = state[0].advisor;
         if (!a || a.phase !== "suggest") return;
-        setState({ advisor: Object.assign({}, a, { phase: "cancelled" }) });
+        // 还在路上的建议（比如换了处理方式后的重新核对）就此作废，取消后不再弹回来。
+        planSeq.current += 1;
+        setState({ advisor: Object.assign({}, a, { phase: "cancelled" }), policyPending: false, busy: false });
       }
 
       function dismissAdvisor() {
@@ -1673,6 +1968,19 @@ window.__ModuleLoader__.load({
       function replanAdvisor() {
         var a = state[0].advisor;
         if (a) requestPlan(a.mode, a.gist);
+      }
+
+      // 换三选一后，旧计划指纹不再匹配：重取一份建议卡（新 planId），旧卡换成新卡。
+      function changeNotePolicy(value) {
+        var a = state[0].advisor;
+        if (a && a.mode === "restore" && a.phase === "suggest") {
+          // 重新核对期间锁住选项和主按钮：否则用户可能拿按旧处理方式算出的
+          // 计划指纹去确认，落进 plan_stale。value 直接传给 requestPlan。
+          setState({ notePolicy: value, policyPending: true });
+          requestPlan("restore", a.gist, value);
+        } else {
+          setState({ notePolicy: value });
+        }
       }
 
       function startBackup(a) {
@@ -1769,7 +2077,7 @@ window.__ModuleLoader__.load({
           },
         });
         startPolling();
-        rpc("restore", { gist: gistValue, compat: compat, planId: a.planId || undefined })
+        rpc("restore", { gist: gistValue, compat: compat, planId: a.planId || undefined, notePolicy: state[0].notePolicy })
           .then(function (r) {
             stopPolling();
             var p = r && r.progress ? r.progress : null;
@@ -2203,13 +2511,16 @@ window.__ModuleLoader__.load({
           ),
         ),
         // 恢复建议：点「恢复」后先给结论与两个按钮，确认后才真正写文件
-        s.advisor && s.advisor.mode === "restore"
+        s.advisor && !(s.advisor.mode === "restore" && s.advisor.phase === "working")
           ? React.createElement(AdvisorCard, {
               advice: s.advisor.advice,
               phase: s.advisor.phase,
               resultText: s.advisor.resultText,
               busy: s.busy,
               opener: advisorOpener.current,
+              notePolicy: s.notePolicy,
+              policyPending: s.policyPending,
+              onNotePolicyChange: changeNotePolicy,
               onAccept: acceptAdvisor,
               onCancel: cancelAdvisor,
               onDismiss: dismissAdvisor,
@@ -2220,6 +2531,7 @@ window.__ModuleLoader__.load({
         s.progress && (s.progress.active || s.progress.done)
           ? React.createElement(RestoreProgressCard, {
               progress: s.progress,
+              advice: s.advisor && s.advisor.mode === "restore" ? s.advisor.advice : null,
               open: s.progressOpen,
               now: s.tickAt,
               onToggle: function () {

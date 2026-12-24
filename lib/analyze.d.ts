@@ -12,6 +12,13 @@ export declare const INBOX_BUNDLES: Set<string>;
  * the ASAR, expose them through ASAR's virtual filesystem, or disable ASAR).
  */
 export declare function findDshInstallDir(entry?: string | undefined): string | null;
+/**
+ * Resolve one package's directory the way the dsh boot does: probe Node's own
+ * node_modules search paths from the anchor. Node resolution walks upward, so
+ * this also finds pnpm's workspace-root hoisting
+ * (profiles/node_modules when the profile lives under profiles/<name>).
+ */
+export declare function resolvePackageDir(anchorPackageJson: string, name: string, ignoredPackageDirectory?: string): string | null | undefined;
 export interface BundleLayer {
     name: string;
     /** Resolved directory, or null when neither anchor provides it. */
