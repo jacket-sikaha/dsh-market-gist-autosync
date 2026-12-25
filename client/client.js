@@ -290,6 +290,7 @@ window.__ModuleLoader__.load({
       ".gmp-advisor-backdrop{position:fixed;inset:0;z-index:900;display:flex;padding:20px;background:rgba(15,23,42,.45);overflow-y:auto;animation:gmp-backdrop-in .18s ease both}",
       ".gmp-card{position:relative;width:min(460px,100%);margin:auto;flex:none;background:var(--gmp-card);border:1px solid var(--gmp-line-strong);border-radius:12px;padding:18px 20px 14px;box-shadow:0 20px 50px rgba(15,23,42,.28);overflow:hidden;animation:gmp-card-in .24s cubic-bezier(.2,.7,.2,1) both}",
       ".gmp-restore-dialog{width:min(600px,100%)}",
+      ".gmp-card[data-mode=\"backup\"]{width:min(600px,100%)}",
       ".gmp-card::before{content:\"\";position:absolute;left:0;top:0;height:2px;width:44%;background:linear-gradient(90deg,var(--gmp-accent),rgba(194,69,45,0) 100%)}",
       ".gmp-card.has-stamp .gmp-card-lead{padding-right:72px}",
       ".gmp-card:focus{outline:none}",
@@ -316,29 +317,12 @@ window.__ModuleLoader__.load({
       ".gmp-more .gmp-hint{margin-left:auto;color:var(--gmp-ink-3);font-size:11px}",
       ".gmp-details{overflow:hidden}",
       ".gmp-details-in{margin-top:4px;animation:gmp-rise .24s ease both}",
-      ".gmp-group{margin-top:12px}",
-      ".gmp-group-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}",
-      ".gmp-dot{width:5px;height:5px;border-radius:50%;flex:none;background:var(--gmp-ink-3)}",
-      ".gmp-tone-ok .gmp-dot{background:var(--gmp-moss)}",
-      ".gmp-tone-switch .gmp-dot{background:var(--gmp-accent)}",
-      ".gmp-tone-warn .gmp-dot{background:var(--gmp-amber)}",
-      ".gmp-tone-skip .gmp-dot{background:var(--gmp-ink-3)}",
-      ".gmp-group-title{font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--gmp-ink)}",
-      ".gmp-group-count{font-family:\"Cascadia Mono\",Consolas,monospace;font-size:11px;color:var(--gmp-ink-3)}",
-      ".gmp-group-desc{font-size:12px;line-height:1.6;color:var(--gmp-ink-3);margin:2px 0 2px 11px}",
-      ".gmp-row{display:grid;grid-template-columns:minmax(128px,184px) minmax(0,1fr);column-gap:14px;row-gap:2px;padding:7px 0;border-bottom:1px solid var(--gmp-line);animation:gmp-row-in .22s ease both}",
-      ".gmp-row:last-child{border-bottom:none}",
-      ".gmp-row-name{font-size:13px;font-weight:600;color:var(--gmp-ink);word-break:break-word;line-height:1.55}",
-      ".gmp-vers{display:flex;align-items:center;flex-wrap:wrap;gap:5px;min-width:0}",
       ".gmp-ver{font-family:\"Cascadia Mono\",\"JetBrains Mono\",Consolas,monospace;font-size:11.5px;line-height:1.5;border-radius:4px;padding:1px 6px;word-break:break-all}",
       ".gmp-ver-same{color:var(--gmp-ink-2);background:var(--gmp-chip)}",
       ".gmp-ver-old{color:var(--gmp-ink-3);text-decoration:line-through;text-decoration-thickness:1px}",
       ".gmp-ver-arrow{color:var(--gmp-accent);font-size:11.5px;font-weight:700}",
       ".gmp-ver-new{color:var(--gmp-accent);background:var(--gmp-tint);font-weight:600}",
       ".gmp-ver-warn{color:var(--gmp-amber);background:var(--gmp-tint-warn);font-weight:600}",
-      ".gmp-badge{font-size:10.5px;line-height:1.5;padding:1px 6px;border-radius:4px;color:var(--gmp-amber);background:var(--gmp-tint-warn);font-weight:600;white-space:nowrap}",
-      ".gmp-tone-switch .gmp-badge{color:var(--gmp-accent);background:var(--gmp-tint)}",
-      ".gmp-row-note{grid-column:1/-1;font-size:12px;line-height:1.6;color:var(--gmp-ink-3);margin:1px 0 0}",
       ".gmp-foot{margin:12px 0 0;font-size:11.5px;line-height:1.65;color:var(--gmp-ink-3)}",
       ".gmp-foot::before{content:\"※ \";color:var(--gmp-accent);font-weight:700}",
       ".gmp-stamp{position:absolute;right:18px;top:16px;width:52px;height:52px;border:2px solid currentColor;border-radius:7px;color:var(--gmp-accent);display:flex;align-items:center;justify-content:center;font-family:\"Noto Serif SC\",\"Songti SC\",serif;font-weight:700;font-size:13px;letter-spacing:.04em;writing-mode:vertical-rl;transform:rotate(5deg);animation:gmp-stamp-in .4s cubic-bezier(.2,1.4,.4,1) both;pointer-events:none;opacity:.9;box-shadow:inset 0 0 0 1px var(--gmp-card),inset 0 0 0 2.5px currentColor;z-index:2}",
@@ -374,9 +358,9 @@ window.__ModuleLoader__.load({
       ".gmp-policy-option:has(input:checked){color:var(--gmp-ink);font-weight:600}",
       ".gmp-policy-hint{margin:6px 0 0;font-size:11.5px;line-height:1.6;color:var(--gmp-ink-3)}",
       ".gmp-eyebrow.ok i{background:var(--gmp-moss)}",
-      ".gmp-restore-dialog .gmp-plugin-list{height:236px;scrollbar-width:thin;scrollbar-color:var(--gmp-line-strong) transparent}",
-      ".gmp-restore-dialog .gmp-plugin-list::-webkit-scrollbar{width:8px}",
-      ".gmp-restore-dialog .gmp-plugin-list::-webkit-scrollbar-thumb{background:var(--gmp-line-strong);border-radius:4px}",
+      ".gmp-restore-dialog .gmp-plugin-list,.gmp-card[data-mode=\"backup\"] .gmp-plugin-list{height:236px;scrollbar-width:thin;scrollbar-color:var(--gmp-line-strong) transparent}",
+      ".gmp-restore-dialog .gmp-plugin-list::-webkit-scrollbar,.gmp-card[data-mode=\"backup\"] .gmp-plugin-list::-webkit-scrollbar{width:8px}",
+      ".gmp-restore-dialog .gmp-plugin-list::-webkit-scrollbar-thumb,.gmp-card[data-mode=\"backup\"] .gmp-plugin-list::-webkit-scrollbar-thumb{background:var(--gmp-line-strong);border-radius:4px}",
       ".gmp-hrow{display:flex;align-items:baseline;gap:10px;margin:6px 0 4px}",
       ".gmp-hrow .gmp-h{flex:1;min-width:0;margin:0}",
       ".gmp-time{font-family:\"Cascadia Mono\",\"JetBrains Mono\",Consolas,monospace;font-size:11px;font-weight:500;color:var(--gmp-ink-3);white-space:nowrap}",
@@ -418,14 +402,13 @@ window.__ModuleLoader__.load({
       "@keyframes gmp-backdrop-in{from{opacity:0}to{opacity:1}}",
       "@keyframes gmp-card-in{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}",
       "@keyframes gmp-rise{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}",
-      "@keyframes gmp-row-in{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}",
       "@keyframes gmp-stamp-in{from{opacity:0;transform:rotate(5deg) scale(1.5)}to{opacity:.9;transform:rotate(5deg) scale(1)}}",
       "@keyframes gmp-spin{to{transform:rotate(360deg)}}",
       "@keyframes gmp-slide{from{transform:translateX(-100%)}to{transform:translateX(300%)}}",
-      "@media (max-width:720px){.gmp-root{padding:12px 12px 16px}.gmp-advisor-backdrop{padding:12px}.gmp-card{padding:16px 16px 12px}.gmp-card.has-stamp .gmp-card-lead{padding-right:60px}.gmp-stamp{width:44px;height:44px;font-size:12px;right:14px;top:14px}.gmp-row{grid-template-columns:1fr;row-gap:3px}.gmp-more .gmp-hint{display:none}.gmp-actions .gmp-btn{flex:1 1 auto}}",
-      "@media (max-width:720px){.gmp-plugin-list{height:clamp(150px,26vh,210px)}.gmp-policy-options{flex-direction:column;gap:4px}.gmp-restore-dialog .gmp-plugin-list{height:clamp(150px,26vh,210px)}}",
+      "@media (max-width:720px){.gmp-root{padding:12px 12px 16px}.gmp-advisor-backdrop{padding:12px}.gmp-card{padding:16px 16px 12px}.gmp-card.has-stamp .gmp-card-lead{padding-right:60px}.gmp-stamp{width:44px;height:44px;font-size:12px;right:14px;top:14px}.gmp-more .gmp-hint{display:none}.gmp-actions .gmp-btn{flex:1 1 auto}}",
+      "@media (max-width:720px){.gmp-plugin-list{height:clamp(150px,26vh,210px)}.gmp-policy-options{flex-direction:column;gap:4px}.gmp-restore-dialog .gmp-plugin-list{height:clamp(150px,26vh,210px)}.gmp-card[data-mode=\"backup\"] .gmp-plugin-list{height:clamp(150px,26vh,210px)}}",
       ".gmp-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}",
-      "@media (prefers-reduced-motion:reduce){.gmp-advisor-backdrop,.gmp-card,.gmp-details-in,.gmp-row,.gmp-stamp{animation:none}.gmp-spinner{animation-duration:2s}.gmp-pulse,.gmp-strip-track i,.gmp-bar i{animation:none}}",
+      "@media (prefers-reduced-motion:reduce){.gmp-advisor-backdrop,.gmp-card,.gmp-details-in,.gmp-stamp{animation:none}.gmp-spinner{animation-duration:2s}.gmp-pulse,.gmp-strip-track i,.gmp-bar i{animation:none}}",
     ].join("\n");
 
     // 把标题里的数字（版本号、个数）单独染成朱色等宽字，像批注里的朱笔圈点。
@@ -455,7 +438,6 @@ window.__ModuleLoader__.load({
         note: ["需要留意", "仓库没法核对的插件，按你选的方式处理"],
       },
     };
-    var GMP_TONE = { switch: "switch", skip: "skip", host: "ok", keep: "ok", note: "warn" };
 
     /**
      * 建议卡片。它只做五件事：说结论、给两个按钮、把明细收起来、
@@ -506,18 +488,6 @@ window.__ModuleLoader__.load({
       } else if (phase === "done" && props.resultText) {
         sub = props.resultText;
       }
-      var groups = ["switch", "skip", "keep", "note"].map(function (key) {
-        return { key: key, rows: items.filter(function (it) {
-          if (key === "keep") return it.action === "keep" && it.host !== true;
-          return it.action === key;
-        }) };
-      }).filter(function (g) { return g.rows.length > 0; });
-      if (hostCount > 0) {
-        groups.splice(Math.min(2, groups.length), 0, {
-          key: "host", rows: items.filter(function (it) { return it.action === "keep" && it.host === true; }),
-        });
-      }
-      var labels = GMP_GROUPS[mode];
       var footnote = mode === "backup"
         ? "只改备份里记的版本。这台电脑上已经装好的插件，一个都不会动。"
         : "恢复只写配置并补装缺失依赖，不会先给已装插件做快照；只有配置文件写到一半失败、或依赖全部装不上且一个都没装成时，才回滚这次写入的文件。";
@@ -645,40 +615,11 @@ window.__ModuleLoader__.load({
       if (open && total > 0) {
         details = React.createElement("div", { className: "gmp-details" },
           React.createElement("div", { className: "gmp-details-in" },
-            groups.map(function (g) {
-              var meta = labels[g.key];
-              return React.createElement("div", { key: g.key, className: "gmp-group gmp-tone-" + GMP_TONE[g.key] },
-                React.createElement("div", { className: "gmp-group-head" },
-                  React.createElement("span", { className: "gmp-dot" }),
-                  React.createElement("span", { className: "gmp-group-title" }, meta[0]),
-                  React.createElement("span", { className: "gmp-group-count" }, g.rows.length + " 个")),
-                React.createElement("div", { className: "gmp-group-desc" }, meta[1]),
-                g.rows.map(function (it) {
-                  var vers;
-                  if (it.action === "switch") {
-                    vers = [
-                      React.createElement("span", { key: "o", className: "gmp-ver gmp-ver-old" }, it.from),
-                      React.createElement("span", { key: "a", className: "gmp-ver-arrow" }, "→"),
-                      React.createElement("span", { key: "n", className: "gmp-ver gmp-ver-new" }, it.to),
-                    ];
-                  } else if (it.action === "keep") {
-                    vers = [React.createElement("span", { key: "s", className: "gmp-ver gmp-ver-same" }, it.from)];
-                  } else if (it.action === "skip") {
-                    vers = [
-                      React.createElement("span", { key: "o", className: "gmp-ver gmp-ver-old" }, it.from),
-                      React.createElement("span", { key: "b", className: "gmp-badge" }, mode === "backup" ? "不带" : "先跳过"),
-                    ];
-                  } else {
-                    vers = [
-                      React.createElement("span", { key: "w", className: "gmp-ver gmp-ver-warn" }, it.from),
-                      React.createElement("span", { key: "b", className: "gmp-badge" }, it.title),
-                    ];
-                  }
-                  return React.createElement("div", { key: it.name, className: "gmp-row" },
-                    React.createElement("div", { className: "gmp-row-name" }, it.name),
-                    React.createElement("div", { className: "gmp-vers" }, vers),
-                    React.createElement("p", { className: "gmp-row-note" }, it.reason));
-                }));
+            React.createElement(PluginPanel, {
+              plugins: pluginsFromAdvice(advice),
+              suggest: true,
+              mode: mode,
+              idPrefix: mode === "backup" ? "gmp-b" : "gmp-r",
             }),
             React.createElement("p", { className: "gmp-foot" }, footnote)));
       }
@@ -966,6 +907,33 @@ window.__ModuleLoader__.load({
       { key: "note", label: "需要留意" },
       { key: "unknown", label: "其他" },
     ];
+    // 备份卡片的清单沿用恢复弹窗的 Tab + 固定高度列表，只是每类说的是「备份里怎么记」。
+    var PLUGIN_TABS_BACKUP = [
+      { key: "all", label: "全部", hint: "这份备份里提到的全部插件" },
+      { key: "keep", label: "适配这台 DSH", hint: GMP_GROUPS.backup.keep[1] },
+      { key: "switch", label: "改记旧版本", hint: GMP_GROUPS.backup.switch[1] },
+      { key: "skip", label: "先不带", hint: GMP_GROUPS.backup.skip[1] },
+      { key: "host", label: "随 DSH 提供", hint: GMP_GROUPS.backup.host[1] },
+      { key: "note", label: "需要留意", hint: GMP_GROUPS.backup.note[1] },
+      { key: "unknown", label: "其他", hint: "备份里没写清类别的插件" },
+    ];
+    // 看建议时的徽标：恢复说「打算怎么装」，备份说「备份里怎么记」。
+    var PLUGIN_SUGGEST_BADGE = {
+      restore: {
+        host: ["随 DSH 提供", "present"],
+        keep: ["原样恢复", "present"],
+        switch: ["换版本", "running"],
+        skip: ["先跳过", "skipped"],
+        note: ["需要留意", "disabled"],
+      },
+      backup: {
+        host: ["随 DSH 提供", "present"],
+        keep: ["记下版本", "present"],
+        switch: ["改记旧版本", "running"],
+        skip: ["不带", "skipped"],
+        note: ["需要留意", "disabled"],
+      },
+    };
     var PLUGIN_STATUS_LABEL = {
       pending: "待处理",
       running: "安装中",
@@ -1036,6 +1004,9 @@ window.__ModuleLoader__.load({
     function PluginPanel(props) {
       var plugins = Array.isArray(props.plugins) ? props.plugins : [];
       var suggest = props.suggest === true;
+      var mode = props.mode === "backup" ? "backup" : "restore";
+      var idPrefix = typeof props.idPrefix === "string" && props.idPrefix ? props.idPrefix : "gmp-";
+      var tabs = mode === "backup" ? PLUGIN_TABS_BACKUP : PLUGIN_TABS;
       var tabState = React.useState("all");
       var activeTab = tabState[0];
       var setActiveTab = tabState[1];
@@ -1046,11 +1017,11 @@ window.__ModuleLoader__.load({
       }
       var tabDefs = [];
       if (plugins.length > 0) {
-        tabDefs.push({ key: "all", label: "全部", count: plugins.length });
-        for (var ti = 0; ti < PLUGIN_TABS.length; ti++) {
-          var tabDef = PLUGIN_TABS[ti];
+        tabDefs.push({ key: "all", label: "全部", count: plugins.length, hint: tabs[0].hint });
+        for (var ti = 0; ti < tabs.length; ti++) {
+          var tabDef = tabs[ti];
           if (tabDef.key !== "all" && tabCounts[tabDef.key] > 0) {
-            tabDefs.push({ key: tabDef.key, label: tabDef.label, count: tabCounts[tabDef.key] });
+            tabDefs.push({ key: tabDef.key, label: tabDef.label, count: tabCounts[tabDef.key], hint: tabDef.hint });
           }
         }
       }
@@ -1099,7 +1070,7 @@ window.__ModuleLoader__.load({
         var key = keys[next];
         setActiveTab(key);
         try {
-          var el = document.getElementById("gmp-ptab-" + key);
+          var el = document.getElementById(idPrefix + "ptab-" + key);
           if (el) el.focus();
         } catch (_) {}
       }
@@ -1130,28 +1101,20 @@ window.__ModuleLoader__.load({
               ? it.title
               : "";
         // 还在看建议时，徽标说的是「打算怎么处理」；开始恢复后，说的是「现在到哪一步」。
+        // 备份卡片只有建议态：按备份里的类别说清楚这一行会怎么记。
         var badge = "";
         var badgeTone = status;
-        if (suggest) {
-          if (cat === "host") {
-            badge = "随 DSH 提供";
-            badgeTone = "present";
-          } else if (cat === "keep") {
-            badge = "原样恢复";
-            badgeTone = "present";
-          } else if (cat === "switch") {
-            badge = "换版本";
-            badgeTone = "running";
-          } else if (cat === "skip") {
-            badge = "先跳过";
-            badgeTone = "skipped";
-          } else if (cat === "note") {
-            badge = "需要留意";
-            badgeTone = "disabled";
+        if (suggest || mode === "backup") {
+          var planned = PLUGIN_SUGGEST_BADGE[mode][cat];
+          if (planned) {
+            badge = planned[0];
+            badgeTone = planned[1];
           } else {
             badge = "待核对";
             badgeTone = "unknown";
           }
+          // 备份里「需要留意」各有各的原因（没认出 DSH 版本、没说明适配范围……），直接写在徽标上。
+          if (mode === "backup" && cat === "note" && typeof it.title === "string" && it.title) badge = it.title;
         } else if (cat === "host") {
           badge = "随 DSH 提供";
           badgeTone = "present";
@@ -1184,11 +1147,12 @@ window.__ModuleLoader__.load({
             key: t.key,
             type: "button",
             role: "tab",
-            id: "gmp-ptab-" + t.key,
+            id: idPrefix + "ptab-" + t.key,
             "aria-selected": selected ? "true" : "false",
-            "aria-controls": "gmp-ppanel",
+            "aria-controls": idPrefix + "ppanel",
             tabIndex: selected ? 0 : -1,
             className: "gmp-tab",
+            title: t.hint,
             onClick: function () {
               setActiveTab(t.key);
             },
@@ -1204,7 +1168,7 @@ window.__ModuleLoader__.load({
           "div",
           {
             role: "tablist",
-            "aria-label": "按类别查看插件",
+            "aria-label": mode === "backup" ? "按类别查看备份里的插件" : "按类别查看插件",
             className: "gmp-tabs",
             onKeyDown: onTabKeyDown,
           },
@@ -1215,8 +1179,8 @@ window.__ModuleLoader__.load({
           {
             ref: listRef,
             role: "tabpanel",
-            id: "gmp-ppanel",
-            "aria-labelledby": "gmp-ptab-" + effectiveTab,
+            id: idPrefix + "ppanel",
+            "aria-labelledby": idPrefix + "ptab-" + effectiveTab,
             tabIndex: 0,
             className: "gmp-plugin-list",
           },

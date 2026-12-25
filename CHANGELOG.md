@@ -2,6 +2,19 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.3.5] - 2026-12-25
+
+### 变更
+
+- **备份建议卡片的插件清单改用类别 Tab + 固定高度列表**：展开后与恢复弹窗共用同一套 `PluginPanel`（`mode="backup"`），按 全部 / 记下版本 / 改记旧版本 / 不带 / 随 DSH 提供 / 需要留意 六类切换（带数量，只显示有内容的类别，←/→/Home/End 可切换，切 Tab 回顶）；清单固定高度 236px（≤720px 窄屏 `clamp(150px, 26vh, 210px)`），只滚清单本身。备份卡片最宽由 460px 调到 600px，与恢复弹窗同宽。
+- **备份口径的徽标与版本**：记下版本 / 改记旧版本（`1.2.0 → 1.0.0`）/ 不带（原版本划线）/ 随 DSH 提供（不显示版本）/ 需要留意（琥珀色，取包里的说明）；备份脚注、主按钮与「展开看看这 N 个插件」文案不变。
+- 仅改 `client/client.js` 的界面层，未改宿主逻辑与 RPC；恢复弹窗与主页面状态条行为不变。
+
+### 测试
+
+- `node --check client/client.js` 通过；`node scripts/build.mjs` 通过，`lib/` 产物无变化。
+- headless Chrome harness `bk-suggest`：桌面 900×760（视口 882×664）与窄屏（视口 504×684，命中 ≤720px 断点）各 54 PASS / 0 FAIL / 0 errors；恢复弹窗与状态条回归 dlg-suggest / dlg-working / dlg-done / dlg-failed / dlg-cancelled / strip-all 全部 0 FAIL。
+
 ## [0.3.4] - 2026-12-25
 
 ### 新增
