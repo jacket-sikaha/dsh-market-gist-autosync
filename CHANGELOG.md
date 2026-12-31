@@ -2,6 +2,20 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.3.6] - 2026-12-31
+
+### 修复
+
+- **修复插件热重载后 RPC 路由重复注册导致插件加载失败**：`apply()` 调用 `ctx.webServer.register({...})` 后没有保留返回的注销函数，HMR 重载或同进程重新应用插件时旧路由仍留在宿主 webserver，新实例再次注册 `/dsh-market-gist-autosync/rpc` 就抛 `Error: webserver: duplicate exact route "/dsh-market-gist-autosync/rpc"`，宿主随后报 `1 entry did not activate` / `plugin.failed`。现在把 `register()` 放进 `ctx.effect(() => ctx.webServer.register({...}))`，路由随插件 fiber 销毁自动注销，重载后可正常重新注册。更新 gist 插件自身，或更新其他插件时宿主连带重载 gist 插件，都不再遗留旧路由。
+- 仅改路由生命周期绑定，RPC handler、备份/更新/恢复逻辑、备份格式与存储均未改。
+
+### 测试
+
+- 新增 `scripts/itest-route-remount.mjs`：验证首次挂载路由可用、fiber dispose 后路由被移除、重新 import 的新模块实例可再次挂载且无重复路由（4/4）。
+- 真实 DSH NEXT `2.0.29-next`（宿主 `0.3.0-rc.3`）隔离测试 profile：0.3.5 上复现 `duplicate exact route` 与 `config reload failed`；换成本修复构建后同一热重载流程成功（模块重新求值、无重复路由/插件失败/配置重载失败）。
+- 真实 GitHub Gist 云端端到端：新建私有测试 Gist → 首次备份 → 更新同一 Gist → 回读校验 → 恢复进另一个隔离 profile（6 个文件、keep 合并清单、零 boot error）→ 重启恢复后的 profile → 删除测试 Gist（204/404），32/32 断言通过。
+- `tsc --noEmit` 通过；21 个 `itest-*.mjs` 全部 exit 0；`gist-hardening-test.mjs` 18/18。
+
 ## [0.3.5] - 2026-12-25
 
 ### 变更

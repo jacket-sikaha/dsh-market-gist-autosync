@@ -735,7 +735,11 @@ async function apply(ctx: any, rawConfig: any) {
     return stop;
   });
 
-  ctx.webServer.register({
+  // Keep the route owned by this plugin's fiber: register() returns the
+  // disposer, and ctx.effect() runs it on dispose/HMR reload. Without this
+  // the stale route stays on the host webserver and a re-apply throws
+  // "duplicate exact route '/dsh-market-gist-autosync/rpc'".
+  ctx.effect(() => ctx.webServer.register({
     kind: "exact",
     path: "/dsh-market-gist-autosync/rpc",
     handler: async (request: any, response: any) => {
@@ -927,7 +931,7 @@ async function apply(ctx: any, rawConfig: any) {
         });
       }
     },
-  });
+  }));
   // Note: no model tool here. Registering a tool requires the @deepseek-ai/dsh-tools
   // defineTool contract (output { schema, render }) which is easy to get wrong and
   // will abort host boot; the core capability is fully covered by the RPC endpoint
